@@ -8,7 +8,8 @@
  */
 
 import { vdsIssues } from "./vds.js";
-import { wldAsDesign } from "./wldExport.js";
+import { wldAsDesign, wldPrefix } from "./wldExport.js";
+import { datastoreName, defaultDatastoreName, datastoreNameIssues } from "./datastore.js";
 import { vcfServicesIssues } from "./vcfServices.js";
 
 // ---------- storage helpers ----------------------------------------------------------------
@@ -328,7 +329,7 @@ function bringupDatastoreSpec(storage, prefix, design, fallback) {
     .filter(Boolean);
   return {
     nfsDatastoreSpec: {
-      datastoreName: storage.datastoreName || `${prefix}-cl01-ds-nfs01`,
+      datastoreName: datastoreName(storage, `${prefix}-cl01`),
       nasVolume: {
         serverName: servers,
         path: storage.nfsExportPath || "",
@@ -759,7 +760,18 @@ const api = {
     ...vdsIssues(t),
     ...((t && t.workloadDomains) || []).flatMap((w) => (w.vdsLayout ? vdsIssues(wldAsDesign(w), { wld: w }) : [])),
     ...vcfServicesIssues(t),
+    ...datastoreNameIssues(t, {
+      mgmtPrefix: (d) => wldPrefix({ clusters: d.managementDomain.clusters, name: d.name || "sddc-m01" }),
+      wldPrefix,
+    }),
   ],
+  datastoreName,
+  defaultDatastoreName,
+  /** Placeholder for the datastore name field: the name the exports write when it is left empty. */
+  datastorePlaceholder: (dom, ci, storage) => {
+    const d = defaultDatastoreName(storage, `${wldPrefix(dom || {})}-cl${String(ci + 1).padStart(2, "0")}`);
+    return d ? `Auto: ${d}` : "";
+  },
   clusterStorage,
   principalNfs,
   usesNfs,

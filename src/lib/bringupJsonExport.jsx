@@ -110,7 +110,7 @@ function G(e, n, t) {
 function J(e, n) {
   const t = e.type === "vsan-esa";
   const o = {
-    datastoreName: `${n}-cl01-ds-vsan01`,
+    datastoreName: vcfx.datastoreName(e, `${n}-cl01`),
     esaConfig: {
       enabled: t,
     },

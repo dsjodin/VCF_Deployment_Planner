@@ -29,7 +29,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | vSAN data-in-transit-kryptering, rekey-läge och intervall | Deploy Management Domain 60, 208–210 | Inga fält | Saknas | Ej hittad |
 | Auto-claim av HCL-inkompatibla diskar | Deploy Management Domain 61 | Inga fält | Saknas | Ej hittad |
 | vSAN Storage Client- och vSAN storage cluster-nät (vSAN Max) | Deploy Workload Domain 105–127, Deploy Cluster 71–93 | Nämns bara i text i HLD och licensiering | Saknas | Kod |
-| Datastore-namn | Deploy Management Domain 207 | Genereras i exporten (`<prefix>-cl01-ds-vsan01` / `-nfs01`) men kan inte matas in | Delvis | Kod |
+| Datastore-namn | Deploy Management Domain 207 | Fältet Datastore Name per kluster för vSAN och NFS (FC hade redan ett). Tomt fält ger det genererade namnet (`<prefix>-cl01-ds-vsan01` / `-nfs01` / `-fc01`). Namnet skrivs till bring-up-JSON:en och WLD-exporten (där FC-namnet tidigare tappades). Excel-importens datastore-namn sparas. Validering: fel vid samma namn på två kluster i en domän, varning vid över 42 tecken eller `% / \` | Åtgärdad | Kod + Playwright |
 
 ## 2. vDS, portgroups och teaming
 

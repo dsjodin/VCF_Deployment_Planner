@@ -58550,6 +58550,12 @@ function tb(t, e, n, s, r, i, a, o, l) {
               nfsExportPath: e.nfsExportPath ? String(e.nfsExportPath.value) : undefined,
             }
           : {}),
+        // Workbook row 207: the datastore name goes to the field the storage type uses.
+        ...(e.vsanDatastoreName && String(e.vsanDatastoreName.value).trim()
+          ? t.storageType.value === "fc-vmfs"
+            ? { fcDatastoreName: String(e.vsanDatastoreName.value).trim() }
+            : { datastoreName: String(e.vsanDatastoreName.value).trim() }
+          : {}),
       },
       operationsAndAutomation: {
         deploymentModel: "deploy-ha",

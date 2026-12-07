@@ -19,6 +19,7 @@
  * addresses, passwords) is written as a placeholder in the bring-up export's style.
  */
 import { byState, resolveLayout } from "./vds.js";
+import { datastoreName } from "./datastore.js";
 
 const PH = (what) => `<--ENTER-${what}-->`;
 const pad = (n) => String(n).padStart(2, "0");
@@ -103,7 +104,7 @@ function datastoreSpec(storage, clusterPrefix, nc, notes) {
     case "vsan-osa":
       return {
         vsanDatastoreSpec: {
-          datastoreName: `${clusterPrefix}-ds-vsan01`,
+          datastoreName: datastoreName(storage, clusterPrefix),
           failuresToTolerate: storage.ftt ?? 1,
           esaConfig: { enabled: storage.type === "vsan-esa" },
         },
@@ -112,7 +113,7 @@ function datastoreSpec(storage, clusterPrefix, nc, notes) {
       return {
         nfsDatastoreSpecs: [
           {
-            datastoreName: storage.datastoreName || `${clusterPrefix}-ds-nfs01`,
+            datastoreName: datastoreName(storage, clusterPrefix),
             nasVolume: {
               serverName: String(storage.nfsServer || PH("NFS-SERVER"))
                 .split(/[,\s]+/)
@@ -126,7 +127,7 @@ function datastoreSpec(storage, clusterPrefix, nc, notes) {
       };
     case "fc-vmfs":
       return {
-        vmfsDatastoreSpec: { fcSpec: [{ datastoreName: storage.datastoreName || `${clusterPrefix}-ds-fc01` }] },
+        vmfsDatastoreSpec: { fcSpec: [{ datastoreName: datastoreName(storage, clusterPrefix) }] },
       };
     default:
       notes.push(
