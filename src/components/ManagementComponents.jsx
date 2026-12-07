@@ -8,6 +8,8 @@ import {
   vcfmsPoolSize,
   AUTOMATION_MIN_IPS,
   automationRange,
+  VCF_OPS_LB_NOTE,
+  VCF_OPS_LOAD_BALANCERS,
 } from "../vcfx/vcfServices.js";
 import { VCENTER_STORAGE_SIZES, vcenterStorageGB, vcenterStorageSize } from "../vcfx/vcenter.js";
 import {
@@ -258,6 +260,10 @@ function Nt({ embedded: l } = {}) {
   const me = f.managementDomain.clusters;
   const pe = me.length > 1;
   const ye = Z((u) => u.updateApplianceClusterPlacement);
+  // VCF 9.1: the installer deploys VCF Operations and its cloud proxy (collector) new on the first
+  // instance (workbook Deploy Management Domain 161-180), so they cannot be excluded there.
+  const opsRequired = Be(H) && f.isFirstInstance !== false;
+  const cannotExclude = (u) => opsRequired && (u === "vcfOperations" || u === "vcfOperationsCollector");
   const $ = (u) => {
     switch (u) {
       case "ha":
@@ -319,7 +325,11 @@ function Nt({ embedded: l } = {}) {
                 <select value={I.deploymentModel} onChange={(u) => m(u.target.value)} className="bp-input">
                   <option value="deploy-ha">Deploy HA (High Availability)</option>
                   <option value="deploy-simple">Deploy Simple (Single Node)</option>
-                  <option value="exclude">Exclude All</option>
+                  {(!opsRequired || I.deploymentModel === "exclude") && (
+                    <option value="exclude">
+                      {opsRequired ? "Exclude All (not allowed: VCF Operations is required in 9.1)" : "Exclude All"}
+                    </option>
+                  )}
                 </select>
               </div>
               <label className="flex items-center gap-3 cursor-pointer">
@@ -421,6 +431,11 @@ function Nt({ embedded: l } = {}) {
                                 This appliance runs only on the first VCF instance in your fleet
                               </p>
                             )}
+                            {u === "vcfOperations" && !ue && J === "ha" && (
+                              <p className="text-xs text-amber-400 mt-1" data-testid="vcf-ops-lb-row-note">
+                                HA needs an external load balancer (for example Avi or F5) for the VIP FQDN: KB 442121
+                              </p>
+                            )}
                             {k.supportsCA &&
                               z !== "exclude" &&
                               (() => {
@@ -489,7 +504,7 @@ function Nt({ embedded: l } = {}) {
                           >
                             <option value="ha">HA</option>
                             <option value="simple">Simple</option>
-                            <option value="exclude">Exclude</option>
+                            {(!cannotExclude(u) || z === "exclude") && <option value="exclude">Exclude</option>}
                           </select>
                         ) : (
                           <span className={`inline-block px-3 py-1.5 rounded-lg border text-sm font-medium ${$(z)}`}>
@@ -904,6 +919,11 @@ function St({
   var re;
   const [u, k] = L.useState(new Set(["sddcManager", "vCenterServer", "nsxManager"]));
   const F = ye || pe;
+  // VCF 9.1: VCF Operations is deployed new on the first instance (workbook Deploy Management Domain
+  // 161-170) and Identity Broker is a VCF Management Services component with one FQDN and IP (174, 366).
+  const is91 = Be(H ?? "");
+  const isRequiredAppliance = (t) => t.isRequired || (is91 && O && t.key === "vcfOperations");
+  const shownAppliance = (t) => !(is91 && t.key === "identityBroker");
   const Y = L.useCallback(() => {
     const t = F;
     const n = t ? bt(t) : null;
@@ -958,12 +978,25 @@ function St({
             ),
           }
         : {}),
-      vcfOperations: N("vcf-ops", 3),
+      // Keep the VIP hostname and load balancer choice: they are design decisions, not addresses.
+      vcfOperations: {
+        ...N("vcf-ops", 3),
+        ...(l && l.vcfOperations && l.vcfOperations.vipHostname ? { vipHostname: l.vcfOperations.vipHostname } : {}),
+        ...(l && l.vcfOperations && l.vcfOperations.loadBalancer ? { loadBalancer: l.vcfOperations.loadBalancer } : {}),
+      },
       vcfAutomation: N("vcf-auto", 3),
-      identityBroker: N("id-broker", 3),
+      ...(is91
+        ? (() => {
+            const ib = B(`id-broker.${$}`);
+            return {
+              identityBroker: { ...(l && l.identityBroker), vip: ib.ipAddress, vipHostname: ib.hostname },
+              licenseServer: B(`license.${$}`),
+            };
+          })()
+        : { identityBroker: N("id-broker", 3) }),
     };
     d(p);
-  }, [F, m, d, $, le, ge]);
+  }, [F, m, d, $, le, ge, is91, l]);
   const R = L.useRef(F);
   L.useEffect(() => {
     var t;
@@ -1220,7 +1253,7 @@ function St({
               <span className="font-medium text-blueprint-white">{t.name}</span>
               <span className="text-xs text-blueprint-text-dim ml-2">{t.description}</span>
             </div>
-            {t.isRequired && (
+            {isRequiredAppliance(t) && (
               <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
                 Required
               </span>
@@ -1467,7 +1500,7 @@ function St({
               <span className="text-xs text-blueprint-text-dim ml-2">{t.description}</span>
               <span className="text-xs text-blueprint-cyan ml-2">({c} nodes)</span>
             </div>
-            {t.isRequired && (
+            {isRequiredAppliance(t) && (
               <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
                 Required
               </span>
@@ -1543,6 +1576,36 @@ function St({
                     />
                   </div>
                 </div>
+                {t.key === "vcfOperations" && (
+                  <div className="mt-2">
+                    <label className="block text-xs text-blueprint-text-dim mb-1">External load balancer</label>
+                    <select
+                      data-testid="vcf-ops-load-balancer"
+                      value={(n && n.loadBalancer) || ""}
+                      onChange={(B) =>
+                        d({
+                          ...l,
+                          vcfOperations: { ...(l && l.vcfOperations), loadBalancer: B.target.value || undefined },
+                        })
+                      }
+                      className="bp-input w-64 text-sm"
+                    >
+                      {VCF_OPS_LOAD_BALANCERS.map((o) => (
+                        <option value={o.id} key={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {t.key === "vcfOperations" && (
+                  <p
+                    className="mt-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-sm px-2 py-1.5"
+                    data-testid="vcf-ops-lb-note"
+                  >
+                    {VCF_OPS_LB_NOTE}
+                  </p>
+                )}
               </div>
             )}
             {Array.from(
@@ -1896,6 +1959,14 @@ function St({
     },
     [l, d],
   );
+  const setIdentityBroker = (t, n) =>
+    d({
+      ...l,
+      identityBroker: {
+        ...(l == null ? undefined : l.identityBroker),
+        [t]: n.trim(),
+      },
+    });
   const setAutomation = (t, n) =>
     d({
       ...l,
@@ -1946,7 +2017,12 @@ function St({
     const j = u.has("licenseServer");
     return (
       <div className="space-y-3 pt-4 border-t border-blueprint-border">
-        <h4 className="text-sm font-medium text-blueprint-text-secondary">VCF 9.1 Management Services</h4>
+        <div className="flex items-center gap-2">
+          <h4 className="text-sm font-medium text-blueprint-text-secondary">VCF 9.1 Management Services</h4>
+          <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
+            Required
+          </span>
+        </div>
         <div className="border border-blueprint-border rounded-lg overflow-hidden">
           <div
             className="flex items-center justify-between p-3 bg-blueprint-bg-hover cursor-pointer"
@@ -2028,6 +2104,28 @@ function St({
                   value={(t == null ? undefined : t.runtimeFqdn) || ""}
                   onChange={(r) => ce("runtimeFqdn", r.target.value)}
                   placeholder={`runtime.${$}`}
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">Identity Broker FQDN</label>
+                <input
+                  type="text"
+                  data-testid="identity-broker-fqdn"
+                  value={(l && l.identityBroker && l.identityBroker.vipHostname) || ""}
+                  onChange={(r) => setIdentityBroker("vipHostname", r.target.value)}
+                  placeholder={`id-broker.${$}`}
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">Identity Broker IP</label>
+                <input
+                  type="text"
+                  data-testid="identity-broker-ip"
+                  value={(l && l.identityBroker && l.identityBroker.vip) || ""}
+                  onChange={(r) => setIdentityBroker("vip", r.target.value)}
+                  placeholder="10.0.100.23"
                   className="bp-input w-full text-sm"
                 />
               </div>
@@ -2204,10 +2302,11 @@ function St({
       </div>
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-blueprint-text-secondary">Required Appliances</h4>
-        {Ee.filter((t) => t.isRequired && t.key !== "nsxEdge").map((t) => (t.isClustered ? de(t) : K(t)))}
+        {Ee.filter((t) => isRequiredAppliance(t) && t.key !== "nsxEdge").map((t) => (t.isClustered ? de(t) : K(t)))}
         {ve()}
+        {is91 && X()}
       </div>
-      {Ee.filter((t) => !t.isRequired && (O || !Ge(t.key))).length > 0 && (
+      {Ee.filter((t) => !isRequiredAppliance(t) && shownAppliance(t) && (O || !Ge(t.key))).length > 0 && (
         <div className="space-y-3 pt-4 border-t border-blueprint-border">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-medium text-blueprint-text-secondary">Optional Appliances</h4>
@@ -2217,10 +2316,11 @@ function St({
               </span>
             )}
           </div>
-          {Ee.filter((t) => !t.isRequired && (O || !Ge(t.key))).map((t) => (t.isClustered ? de(t) : K(t)))}
+          {Ee.filter((t) => !isRequiredAppliance(t) && shownAppliance(t) && (O || !Ge(t.key))).map((t) =>
+            t.isClustered ? de(t) : K(t),
+          )}
         </div>
       )}
-      {Be(H ?? "") && X()}
     </div>
   );
 }

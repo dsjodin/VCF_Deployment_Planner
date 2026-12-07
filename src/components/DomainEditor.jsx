@@ -746,6 +746,8 @@ function _Component10({
   vmotionGateway: ue,
   vtepGateway: y,
   vsanGateway: D,
+  nfsSubnet,
+  nfsGateway,
   onUpdateSegmentGateway: X,
   stretchedClusterEnabled: U,
   enterpriseStretchedConfigured: me,
@@ -1545,6 +1547,9 @@ function _Component10({
                     vmotionGateway={ue}
                     vtepGateway={y}
                     vsanGateway={D}
+                    nfsSubnet={nfsSubnet}
+                    nfsGateway={nfsGateway}
+                    storageType={le(a, s.storageType).type}
                     onUpdateSegmentGateway={X}
                     startingHostIndex={s.clusters.slice(0, C).reduce((r, N) => r + N.hostCount, 0)}
                     storageColumnLabel={(() => {
@@ -3565,6 +3570,9 @@ function _Component11({
   vmotionGateway: te,
   vtepGateway: xe,
   vsanGateway: ue,
+  hostManagementSubnet,
+  nfsSubnet,
+  nfsGateway,
   onUpdateSegmentGateway: y,
   startingHostIndex: D = 0,
   onToggleExpanded: X,
@@ -4458,7 +4466,7 @@ function _Component11({
                         <Dt
                           cluster={i}
                           onUpdateHosts={(t, w) => ie(t, w)}
-                          managementSubnet={h}
+                          managementSubnet={hostManagementSubnet}
                           dnsDomain={d}
                           vmotionSubnet={q}
                           vtepSubnet={ne}
@@ -4467,6 +4475,10 @@ function _Component11({
                           vmotionGateway={te}
                           vtepGateway={xe}
                           vsanGateway={ue}
+                          nfsSubnet={nfsSubnet}
+                          nfsGateway={nfsGateway}
+                          storageType={le(i, c.storageType).type}
+                          networkPageLabel="WLD Network"
                           onUpdateSegmentGateway={y}
                           startingHostIndex={
                             D + c.clusters.slice(0, c.clusters.indexOf(i)).reduce((t, w) => t + w.hostCount, 0)
@@ -4629,6 +4641,8 @@ function _Component11({
   );
 }
 const Ge = 12;
+// A workload domain's own network segment (WLD Network page), or {} when it has none.
+const wldNet = (wld, key) => (wld && wld.networkConfig && wld.networkConfig[key]) || {};
 function Ss() {
   var k;
   var R;
@@ -4673,6 +4687,7 @@ function Ss() {
   const be = T((n) => n.removeWorkloadDomainStorageCluster);
   const je = T((n) => n.setSupervisorCluster);
   const he = T((n) => n.updateActiveInstanceNetworkSegment);
+  const updateWldSegment = T((n) => n.updateWldNetworkSegment);
   const oe = I.useCallback(
     (n, t) => {
       he(n, {
@@ -4813,6 +4828,8 @@ function Ss() {
         vmotionGateway={s.networkConfig.vmotion.gateway}
         vtepGateway={s.networkConfig.nsxOverlay.gateway}
         vsanGateway={s.networkConfig.vsan.gateway}
+        nfsSubnet={s.networkConfig.nfs && s.networkConfig.nfs.subnet}
+        nfsGateway={s.networkConfig.nfs && s.networkConfig.nfs.gateway}
         onUpdateSegmentGateway={oe}
         stretchedClusterEnabled={(k = m == null ? undefined : m.stretchedCluster) == null ? undefined : k.enabled}
         enterpriseStretchedConfigured={(R = m == null ? undefined : m.stretchedCluster) != null && !!R.enabled}
@@ -4844,8 +4861,9 @@ function Ss() {
         <h2 className="text-xl font-semibold text-blueprint-white">Workload Domains</h2>
         <button
           onClick={() => ne()}
-          disabled={vcfx.isConsolidated(s)}
-          title={vcfx.isConsolidated(s) ? "Consolidated design: workloads run in the management domain" : undefined}
+          title={
+            vcfx.isConsolidated(s) ? "Adds a VI workload domain next to the consolidated management domain" : undefined
+          }
           className="flex items-center gap-2 px-4 py-2 bg-blueprint-cyan text-blueprint-bg font-medium rounded-lg hover:bg-blueprint-cyan/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <$e size={20} />
@@ -4892,14 +4910,19 @@ function Ss() {
                 managementApplianceIPs={s.managementDomain.applianceIPs}
                 occupiedIPs={ce}
                 dnsDomain={p}
-                vmotionSubnet={s.networkConfig.vmotion.subnet}
-                vtepSubnet={s.networkConfig.nsxOverlay.subnet}
-                vsanSubnet={s.networkConfig.vsan.subnet}
-                managementGateway={s.networkConfig.management.gateway}
-                vmotionGateway={s.networkConfig.vmotion.gateway}
-                vtepGateway={s.networkConfig.nsxOverlay.gateway}
-                vsanGateway={s.networkConfig.vsan.gateway}
-                onUpdateSegmentGateway={oe}
+                // Host networks come from the domain's own WLD Network page; its vCenter and NSX
+                // appliances (managementSubnet above) stay on the management domain's network.
+                hostManagementSubnet={wldNet(n, "management").subnet}
+                vmotionSubnet={wldNet(n, "vmotion").subnet}
+                vtepSubnet={wldNet(n, "nsxOverlay").subnet}
+                vsanSubnet={wldNet(n, "vsan").subnet}
+                nfsSubnet={wldNet(n, "nfs").subnet}
+                managementGateway={wldNet(n, "management").gateway}
+                vmotionGateway={wldNet(n, "vmotion").gateway}
+                vtepGateway={wldNet(n, "nsxOverlay").gateway}
+                vsanGateway={wldNet(n, "vsan").gateway}
+                nfsGateway={wldNet(n, "nfs").gateway}
+                onUpdateSegmentGateway={(seg, gw) => updateWldSegment(n.id, seg, { gateway: gw })}
                 startingHostIndex={K}
                 onToggleExpanded={() => u(n.id)}
                 onSetActiveTab={(P) =>

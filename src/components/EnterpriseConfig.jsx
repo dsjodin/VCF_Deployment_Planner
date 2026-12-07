@@ -1,3 +1,4 @@
+import { parseRackNames, rackNamesText, zoneRackPatch } from "../vcfx/racks.js";
 import { j as e } from "../vendor/reactflow.js";
 import {
   r as P,
@@ -1980,6 +1981,30 @@ function Oe({ config: t, onUpdate: b }) {
                               />
                             </div>
                           </div>
+                          <div className="mt-2">
+                            <label className="block text-sm text-blueprint-text-secondary mb-1">Rack Names</label>
+                            <input
+                              type="text"
+                              data-testid={`zone-rack-names-${r.id}`}
+                              key={rackNamesText(r)}
+                              defaultValue={rackNamesText(r)}
+                              onBlur={(i) => {
+                                const names = parseRackNames(i.target.value);
+                                if (names.length > 0 && names.join(", ") !== rackNamesText(r))
+                                  v(r.id, zoneRackPatch(r, names));
+                                else i.target.value = rackNamesText(r);
+                              }}
+                              onKeyDown={(i) => {
+                                if (i.key === "Enter") i.target.blur();
+                              }}
+                              placeholder="102, 133, 134, 144"
+                              className="w-full px-3 py-2 bg-blueprint-bg-card border border-blueprint-border rounded-lg text-blueprint-white focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 outline-hidden"
+                            />
+                            <p className="mt-1 text-xs text-blueprint-text-dim">
+                              Your rack numbers, comma separated (gaps are fine). Hosts are placed in racks in the host
+                              table on Domains &amp; Clusters.
+                            </p>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                           <div>
@@ -3301,8 +3326,8 @@ function lt() {
           <h3 className="font-semibold text-blue-400 mb-1">Enterprise Configuration</h3>
           <p className="text-sm text-blue-300">
             These features are designed for enterprise deployments requiring high availability across multiple sites,
-            racks, or datacenters. Configuration here affects the management domain. Workload domains can have separate
-            enterprise configurations.
+            racks, or datacenters. Availability Zones, racks, Multi-Rack Network and Fault Domains apply to every domain
+            in this VCF instance, management and workload. Stretched clusters are enabled per cluster.
           </p>
         </div>
       </div>

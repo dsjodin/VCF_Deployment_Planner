@@ -107,7 +107,7 @@ for (const [name, mutate] of Object.entries(designs)) {
     await page.getByTestId("arch-standard").click();
     await page.getByText("Add workload domain").click();
     await page.getByTestId("arch-consolidated").click();
-    if (!(await page.getByTestId("consolidated-wld-warning").count())) errors.push("consolidated WLD warning missing");
+    if (!(await page.getByTestId("consolidated-wld-info").count())) errors.push("consolidated WLD info missing");
   }
 
   const crashed = [];

@@ -1,6 +1,7 @@
 import { vcfx } from "./vcfx/runtime.js";
 import { vcenterStorageGB } from "./vcfx/vcenter.js";
 import { downloadWorkloadDomainJson } from "./vcfx/wldExport.js";
+import { clusterHostList } from "./vcfx/racks.js";
 import logoUrl from "./assets/logo.svg";
 const __vite__mapDeps = (
   i,
@@ -35994,17 +35995,14 @@ const AD = (t, e) => ({
           } else {
             return {
               ...l,
-              hosts:
-                (c = l.hosts) == null
-                  ? undefined
-                  : c.map((p) =>
-                      p.id === n
-                        ? {
-                            ...p,
-                            ...r,
-                          }
-                        : p,
-                    ),
+              hosts: clusterHostList(l).map((p) =>
+                p.id === n
+                  ? {
+                      ...p,
+                      ...r,
+                    }
+                  : p,
+              ),
             };
           }
         });
@@ -36060,18 +36058,15 @@ const AD = (t, e) => ({
           } else {
             return {
               ...p,
-              hosts:
-                (d = p.hosts) == null
-                  ? undefined
-                  : d.map((f, m) => {
-                      const h = a[m % a.length];
-                      return {
-                        ...f,
-                        rackId: h.rackId,
-                        availabilityZoneId: h.zoneId,
-                        siteId: h.siteId,
-                      };
-                    }),
+              hosts: clusterHostList(p).map((f, m) => {
+                const h = a[m % a.length];
+                return {
+                  ...f,
+                  rackId: h.rackId,
+                  availabilityZoneId: h.zoneId,
+                  siteId: h.siteId,
+                };
+              }),
             };
           }
         });

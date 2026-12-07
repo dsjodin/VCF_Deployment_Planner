@@ -222,8 +222,10 @@ function j(e, n, t) {
     applianceSize: (o.operationsAndAutomation.vcfOperations.sizing ?? "medium").toLowerCase(),
     useExistingDeployment: false,
   };
-  if (r) {
-    c.loadBalancerFqdn = u(s == null ? undefined : s.vipHostname, `${n}-ops01`, t);
+  // Optional in the API (workbook row 170). VCF Operations has no built-in VIP, so the FQDN only
+  // answers behind an external load balancer (KB 442121): written only when a VIP FQDN is entered.
+  if (r && s && s.vipHostname && s.vipHostname.trim()) {
+    c.loadBalancerFqdn = u(s.vipHostname, `${n}-ops01`, t);
   }
   return c;
 }
