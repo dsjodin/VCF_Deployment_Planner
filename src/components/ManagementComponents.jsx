@@ -1,5 +1,13 @@
 import { j as e } from "../vendor/reactflow.js";
 import {
+  DEFAULT_AUTOMATION_INTERNAL_CIDR,
+  DEFAULT_VCFMS_INTERNAL_CIDR,
+  INTERNAL_CIDRS,
+  VCFMS_MIN_IPS,
+  VCFMS_RECOMMENDED_IPS,
+  vcfmsPoolSize,
+} from "../vcfx/vcfServices.js";
+import {
   z as _Component6,
   aj as tt,
   d as Ve,
@@ -2012,6 +2020,49 @@ function St({
                   className="bp-input w-full text-sm"
                 />
               </div>
+              <div className="md:col-span-2 text-xs text-blueprint-text-dim" data-testid="vcfms-pool-size">
+                {vcfmsPoolSize({ managementDomain: { applianceIPs: l } }) === null
+                  ? `No range set: the bring-up JSON falls back to 10 addresses (.80-.89), below the minimum of ${VCFMS_MIN_IPS}.`
+                  : `${vcfmsPoolSize({ managementDomain: { applianceIPs: l } })} addresses after exclusions (minimum ${VCFMS_MIN_IPS}, ${VCFMS_RECOMMENDED_IPS} for scale-out).`}
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">
+                  Internal cluster CIDR (VCF Management Services)
+                </label>
+                <select
+                  value={(t == null ? undefined : t.internalClusterCidr) || DEFAULT_VCFMS_INTERNAL_CIDR}
+                  onChange={(r) => ce("internalClusterCidr", r.target.value)}
+                  data-testid="vcfms-internal-cidr"
+                  className="bp-input w-full text-sm"
+                >
+                  {INTERNAL_CIDRS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">
+                  Internal cluster CIDR (VCF Automation)
+                </label>
+                <select
+                  value={(t == null ? undefined : t.automationInternalClusterCidr) || DEFAULT_AUTOMATION_INTERNAL_CIDR}
+                  onChange={(r) => ce("automationInternalClusterCidr", r.target.value)}
+                  data-testid="automation-internal-cidr"
+                  className="bp-input w-full text-sm"
+                >
+                  {INTERNAL_CIDRS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="md:col-span-2 text-xs text-blueprint-text-dim">
+                The internal cluster CIDRs must not be used anywhere in the environment. Change them only when the
+                default overlaps a network you use.
+              </p>
             </div>
           )}
         </div>

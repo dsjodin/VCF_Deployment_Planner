@@ -8,6 +8,7 @@
  */
 
 import { vdsIssues } from "./vds.js";
+import { vcfServicesIssues } from "./vcfServices.js";
 
 // ---------- storage helpers ----------------------------------------------------------------
 
@@ -649,7 +650,12 @@ const api = {
   vksDomains,
   consolidatedCapacityCard,
   consolidatedDecisions,
-  validationIssues: (t) => [...storageNetworkIssues(t), ...consolidatedIssues(t), ...vdsIssues(t)],
+  validationIssues: (t) => [
+    ...storageNetworkIssues(t),
+    ...consolidatedIssues(t),
+    ...vdsIssues(t),
+    ...vcfServicesIssues(t),
+  ],
   clusterStorage,
   principalNfs,
   usesNfs,

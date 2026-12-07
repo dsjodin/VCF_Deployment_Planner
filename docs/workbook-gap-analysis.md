@@ -50,22 +50,22 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
 |---|---|---|---|---|
 | Tre management-nät: ESX, VM och VCF management | Deploy Management Domain 45–46, 105–119 | Management plus valfritt "Appliance Management" (blir `FLEET_MANAGEMENT` i exporten). VM management delar segment med ESX management | Delvis | Kod |
-| VCF Management Services IP Range (min 12, rek. 30 IP) | Deploy Management Domain 121–123 | VCFMS-noder finns i appliance-IP:erna, men ingen range med storleksråd | Delvis | Kod |
+| VCF Management Services IP Range (min 12, rek. 30 IP) | Deploy Management Domain 121–123 | Fälten för CIDR och undantagna adresser fanns, men exporten använde dem inte och skrev alltid .80–.89 (10 adresser, under minimum). Nu skrivs `vspClusterSpec.ipv4Pool` från fälten, med antal adresser i UI:t och validering (saknas, ogiltig, under 12, under 30, utanför management-nätet) | Åtgärdad | Kod + Playwright |
 | VCF Automation IP Range (4 aktiva + 1 vid rolling upgrade) | Deploy Management Domain 126–128 | Ingen separat range | Delvis | Kod |
 | IPv6 och dual stack för management, vMotion och storage | Deploy Management Domain 49–51, 100–144, Deploy Workload Domain 84–124 | Ingen IPv6 alls | Saknas | Ej hittad |
 | IP-tilldelning för Host Overlay (IP Pool eller DHCP) | Deploy Management Domain 154 | Bara pool | Delvis | Kod |
-| Interna kluster-CIDR:er (198.18.0.0/15, 240.0.0.0/15) | Deploy Management Domain 177, 190 | Hårdkodade konstanter i exporten, kan inte ändras vid krock | Delvis | Kod |
+| Interna kluster-CIDR:er (198.18.0.0/15, 240.0.0.0/15, 250.0.0.0/15) | Deploy Management Domain 177, 190 | Valbara för VCF Management Services och VCF Automation på Management-sidan. Validering: samma CIDR för båda, eller överlapp med ett nät i designen | Åtgärdad | Kod + Playwright |
 | VPC Gateway Connectivity: VLAN och CIDR för Distributed Transit Gateway | Deploy Management Domain 53–54, 304–306 | Transit gateway finns på VPC-sidan | Delvis | Kod |
 
 ## 4. Deployment och befintliga komponenter
 
 | Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
 |---|---|---|---|---|
-| Depot (online/offline, värd, port) | Deploy Management Domain 9–13 | Bara i brandväggsregler och upgrade-plan | Saknas | Kod |
-| Proxy för depot (protokoll, FQDN, port, autentisering) | Deploy Management Domain 14–20 | Inga fält | Saknas | Ej hittad |
+| Depot (online/offline, värd, port) | Deploy Management Domain 9–13 | Bara i brandväggsregler och upgrade-plan. Ingår inte i bring-up-JSON:en (SddcSpec 9.1.1 har inga depot-fält), sätts i VCF Installer | Saknas, påverkar inte exporten | Kod + API-dokumentation |
+| Proxy för depot (protokoll, FQDN, port, autentisering) | Deploy Management Domain 14–20 | Inga fält. Ingår inte i bring-up-JSON:en, sätts i VCF Installer | Saknas, påverkar inte exporten | API-dokumentation |
 | Återanvänd befintlig VCF Operations, vCenter, VCF Automation | Deploy Management Domain 31–34 | Existing fleet finns. Befintlig vCenter/Operations bara i brownfield-validering | Delvis | Kod |
 | Deployment model (simple/HA) och storlek | Deploy Management Domain 39–40 | Finns (`operationsAndAutomation.deploymentModel`, storlek per komponent) | Finns | Kod |
-| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. vCenter exporteras som fast `small`/`lstorage` | Delvis | Kod |
+| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. Management-vCenter går inte att välja storlek på: sizingen räknar med medium, men exporten skriver fast `small`/`lstorage` (API: tiny–xlarge, lstorage/xlstorage) | Delvis | Kod + API-dokumentation |
 
 ## 5. Day-N och post-deploy
 
@@ -100,3 +100,4 @@ Kvar att göra för consolidated:
 - `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
 - Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
 - `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.
+- `src/vcfx/vcfServices.js`: VCF Management Services IP-range och interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).

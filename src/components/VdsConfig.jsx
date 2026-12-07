@@ -220,7 +220,7 @@ export default function VdsConfig({ design }) {
                 value={sw.lag ? "lag" : "uplinks"}
                 options={[
                   { id: "uplinks", label: "VDS uplinks" },
-                  { id: "lag", label: "VDS LAG (LACP)" },
+                  { id: "lag", label: "VDS LAG (LACP, not standard)" },
                 ]}
                 onChange={(v) => editSwitch(sw.index, { type: v })}
                 testId={`vds-type-${sw.index}`}
@@ -228,6 +228,11 @@ export default function VdsConfig({ design }) {
             </div>
             {sw.lag && (
               <div className="space-y-2 border-t border-blueprint-border pt-3">
+                <p className="text-xs text-blueprint-amber" data-testid={`vds-lag-note-${sw.index}`}>
+                  LACP is not part of a standard VCF deployment: the workbook and the VCF Installer UI use plain vDS
+                  uplinks. Use it only when the physical switches require a LAG. NSX must then run on this vDS (Broadcom
+                  KB 423327).
+                </p>
                 <div>
                   <label className={LABEL}>LAG name (max 16 characters)</label>
                   <Text

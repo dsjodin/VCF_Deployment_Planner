@@ -1,12 +1,11 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { automationInternalCidr, vcfmsInternalCidr, vcfmsIpv4Pool } from "../vcfx/vcfServices.js";
 import { bringupDvsSpecs as vdsDvsSpecs, bringupNetworkSpecs as vdsNetworkSpecs } from "../vcfx/vds.js";
 import { aF as x, b as I, k as D } from "../main.jsx";
 import { g as O } from "./clusterStorage.jsx";
 import "../vendor/reactflow.js";
 import "../vendor/icons.js";
 import "../vendor/cjs-helpers.js";
-const R = "198.18.0.0/15";
-const L = "240.0.0.0/15";
 const _ = "<--ENTER-ESX-THUMBPRINT-HERE-->";
 const F = "<--ENTER-ESX-PASSWORD-HERE-->";
 const V = {
@@ -255,7 +254,7 @@ function Y(e, n, t, o) {
     platformFqdn: o,
     useExistingDeployment: false,
     ipPool: l,
-    internalClusterCidr: L,
+    internalClusterCidr: automationInternalCidr(e),
     size: (r.operationsAndAutomation.vcfAutomation.sizing ?? "medium").toLowerCase(),
   };
 }
@@ -272,13 +271,13 @@ function Z(e, n, t, o, r) {
     instanceFqdn: r,
     fleetFqdn: l,
     size: p,
-    internalClusterCidrIpv4: R,
-    ipv4Pool: {
+    internalClusterCidrIpv4: vcfmsInternalCidr(e),
+    ipv4Pool: vcfmsIpv4Pool(e, {
       ipRange: {
         startIpAddress: $(e.networkConfig.management.subnet, 80),
         endIpAddress: $(e.networkConfig.management.subnet, 89),
       },
-    },
+    }),
   };
 }
 function Q(e, n, t) {
