@@ -487,6 +487,15 @@ function Xe({
           </div>
         </div>
       )}
+      {!F && (
+        <p className="mb-2 text-xs text-blueprint-text-dim" data-testid="host-rack-hint">
+          Rack placement: add halls and racks under{" "}
+          <a href="#/enterprise" className="text-blueprint-cyan hover:underline">
+            Enterprise Features → Availability Zones
+          </a>
+          .
+        </p>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

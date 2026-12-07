@@ -3326,8 +3326,8 @@ function lt() {
           <h3 className="font-semibold text-blue-400 mb-1">Enterprise Configuration</h3>
           <p className="text-sm text-blue-300">
             These features are designed for enterprise deployments requiring high availability across multiple sites,
-            racks, or datacenters. Configuration here affects the management domain. Workload domains can have separate
-            enterprise configurations.
+            racks, or datacenters. Availability Zones, racks, Multi-Rack Network and Fault Domains apply to every domain
+            in this VCF instance, management and workload. Stretched clusters are enabled per cluster.
           </p>
         </div>
       </div>
