@@ -98,7 +98,7 @@ Formen följer datastrukturerna i SDDC Manager API 9.1. Det designen inte inneh�
 |---|---|---|---|---|
 | Val av arkitektur efter wizarden | Prerequisite Checklist 8 | Bara i wizarden, ingen action för att ändra | Växel Standard/Consolidated på Domains-sidan | Playwright |
 | Hur domänen presenteras | Configure Management Domain 88 ("MGMT Workload Domain") | Etikett "(Consolidated)" | "Consolidated Domain (Management + Workload)" med förklaring i UI, visualizer och diagramexport | Playwright |
-| Workload-domäner i en consolidated design | | Kunde läggas till utan varning | *Add Domain* spärrad, varning och valideringsregel om WLD:er finns | Playwright |
+| Workload-domäner i en consolidated design | | Kunde läggas till utan varning | VI workload domains kan läggas till, vilket är det normala sättet att växa ur consolidated. Tomvyn och en notis förklarar det, och valideringen ger info (inte varning) om att byta till Standard när management-domänen inte längre kör arbetslaster | Playwright |
 | Supervisor/VKS | Configure Management Domain 241–272 | Bara på WLD-kluster | På MGMT-kluster, och VKS-sidan räknar in domänen | Playwright |
 | Kapacitet för workloads | Management Domain Sizing 7–35 | Ingen | Kort på Sizing: kapacitet efter N+1 minus management-VM:ar och appliances, med valbar oversubscription för management och workloads | Playwright |
 | Minsta antal hostar | Prerequisite Checklist 8 (2 NFS/FC, 3 vSAN simple, 4 HA) | Wizarden sa "4+", valideringen tillät 2/3, men host count-fältet höjde allt under 4 till 4 | En gemensam regel (`vcfx.mgmtMinHosts`) för fältet, hjälptexten, valideringen och wizardkontrollen HC-07. Wizarden ger 2 hostar för NFS/FC i consolidated på 9.1 | Playwright |

@@ -456,7 +456,7 @@ function consolidatedBanner({ jsx: e, domain }) {
   });
 }
 
-/** Replaces the Workload Domains empty state, or warns when WLDs exist in a consolidated design. */
+/** Replaces the Workload Domains empty state in a consolidated design, or notes that WLDs extend it. */
 function consolidatedWldNotice({ jsx: e, view }) {
   if (!isConsolidated(view)) return null;
   const n = (view.workloadDomains || []).length;
@@ -473,29 +473,34 @@ function consolidatedWldNotice({ jsx: e, view }) {
       children: [
         e.jsx("p", {
           className: "text-blueprint-text-secondary mb-1",
-          children: "No separate workload domains in a consolidated design",
+          children: "No VI workload domains yet",
         }),
         e.jsx("p", {
           className: "text-blueprint-text-dim text-sm mb-4",
           children:
-            "Workloads run in the Consolidated Domain above. Add clusters there for more capacity, or switch to Standard to build dedicated workload domains.",
+            "Workloads run in the Consolidated Domain above. Add clusters there for more capacity, or add a VI workload domain when you need separate lifecycle, isolation or scale.",
         }),
-        toStandard,
+        e.jsx("button", {
+          type: "button",
+          onClick: () => api.store.getState().addActiveInstanceWorkloadDomain(),
+          className: "text-blueprint-cyan hover:text-blueprint-white transition-colors text-sm",
+          children: "Add VI workload domain",
+        }),
       ],
     });
   }
   return e.jsxs("div", {
-    className: "mb-4 p-3 bg-blueprint-amber/10 border border-blueprint-amber/30 rounded-lg text-sm",
-    "data-testid": "consolidated-wld-warning",
+    className: "mb-4 p-3 bg-blueprint-cyan/10 border border-blueprint-cyan/30 rounded-lg text-sm",
+    "data-testid": "consolidated-wld-info",
     children: [
       e.jsx("p", {
-        className: "text-blueprint-amber font-medium",
-        children: `The design is consolidated but has ${n} workload domain${n === 1 ? "" : "s"}`,
+        className: "text-blueprint-cyan font-medium",
+        children: `Consolidated management domain with ${n} VI workload domain${n === 1 ? "" : "s"}`,
       }),
       e.jsx("p", {
         className: "text-blueprint-text-secondary mt-1 mb-2",
         children:
-          "In a consolidated design workloads run in the management domain. Either switch to Standard, or remove the workload domains below.",
+          "This is the normal way a consolidated design grows: workloads can stay in the management domain or move to the workload domains below. Switch to Standard when no workloads remain in the management domain.",
       }),
       toStandard,
     ],
@@ -723,9 +728,9 @@ function consolidatedIssues(t) {
   if (n > 0) {
     out.push({
       id: "consolidated-with-workload-domains",
-      severity: "warning",
+      severity: "info",
       category: "architecture",
-      message: `Consolidated architecture is selected but the design has ${n} workload domain${n === 1 ? "" : "s"}. Workloads in a consolidated design run in the management domain: switch to Standard or remove the workload domains.`,
+      message: `The consolidated management domain has ${n} VI workload domain${n === 1 ? "" : "s"}. That is supported: workloads can run in both. Switch to Standard when the management domain no longer runs workloads, so the sizing and the bring-up treat it as management only.`,
       link: { path: "/domains", label: "Domain Config" },
     });
   }

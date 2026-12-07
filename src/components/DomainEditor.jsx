@@ -4861,8 +4861,9 @@ function Ss() {
         <h2 className="text-xl font-semibold text-blueprint-white">Workload Domains</h2>
         <button
           onClick={() => ne()}
-          disabled={vcfx.isConsolidated(s)}
-          title={vcfx.isConsolidated(s) ? "Consolidated design: workloads run in the management domain" : undefined}
+          title={
+            vcfx.isConsolidated(s) ? "Adds a VI workload domain next to the consolidated management domain" : undefined
+          }
           className="flex items-center gap-2 px-4 py-2 bg-blueprint-cyan text-blueprint-bg font-medium rounded-lg hover:bg-blueprint-cyan/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <$e size={20} />
