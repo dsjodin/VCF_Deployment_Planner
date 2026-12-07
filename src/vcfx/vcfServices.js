@@ -29,7 +29,14 @@ export const AUTOMATION_MIN_IPS = 5;
  * balancer fronts the nodes. Broadcom KB 442121; workbook Deploy Management Domain 169-170, 376-377.
  */
 export const VCF_OPS_LB_NOTE =
-  "VCF Operations has no built-in VIP. The cluster VIP and load balancer FQDN only work with an external load balancer in front of the primary, replica and data nodes, for example NSX Advanced Load Balancer (Avi) or F5. Without one the nodes work but the VIP FQDN does not answer (Broadcom KB 442121).";
+  "VCF Operations has no built-in VIP. The cluster VIP and load balancer FQDN only work with an external load balancer in front of the primary, replica and data nodes, for example NSX Advanced Load Balancer (Avi) or F5. Without one the nodes work but the VIP FQDN does not answer (Broadcom KB 442121). Leave the VIP hostname empty when no load balancer is planned: the bring-up JSON then leaves out loadBalancerFqdn.";
+
+export const VCF_OPS_LOAD_BALANCERS = [
+  { id: "", label: "None planned" },
+  { id: "avi", label: "NSX Advanced Load Balancer (Avi)" },
+  { id: "f5", label: "F5 BIG-IP" },
+  { id: "other", label: "Other" },
+];
 
 /** True when the design deploys VCF Operations as a three-node HA cluster (same rule as the bring-up export). */
 export function vcfOpsIsHa(design) {
@@ -203,14 +210,28 @@ export function vcfServicesIssues(design) {
       });
   }
 
-  if (design.isFirstInstance !== false && vcfOpsIsHa(design))
-    out.push({
-      id: "vcf-operations-load-balancer",
-      severity: "info",
-      category: "appliance",
-      message: `${VCF_OPS_LB_NOTE} Plan the load balancer, its virtual service and the VIP before bring-up.`,
-      link: { path: "/management", label: "Appliance IP Configuration" },
-    });
+  if (design.isFirstInstance !== false && vcfOpsIsHa(design)) {
+    const ops = (design.managementDomain.applianceIPs && design.managementDomain.applianceIPs.vcfOperations) || {};
+    const vipFqdn = String(ops.vipHostname || "").trim();
+    const lbLink = { path: "/management", label: "Appliance IP Configuration" };
+    if (vipFqdn && !ops.loadBalancer)
+      out.push({
+        id: "vcf-operations-vip-without-load-balancer",
+        severity: "warning",
+        category: "appliance",
+        message: `VCF Operations VIP FQDN "${vipFqdn}" is set, but no external load balancer is planned. VCF Operations has no built-in VIP, so the FQDN will not answer after bring-up (KB 442121). Choose the load balancer (Avi, F5, other) or leave the VIP hostname empty`,
+        link: lbLink,
+      });
+    else if (!vipFqdn)
+      out.push({
+        id: "vcf-operations-load-balancer",
+        severity: "info",
+        category: "appliance",
+        message:
+          "VCF Operations HA has no VIP FQDN, so the bring-up JSON leaves out loadBalancerFqdn and the cluster is reached on the node FQDNs. For one endpoint, put an external load balancer (Avi, F5) in front of the primary, replica and data nodes and enter its VIP (KB 442121)",
+        link: lbLink,
+      });
+  }
 
   if (!v.cidr) {
     push(

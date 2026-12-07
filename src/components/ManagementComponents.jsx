@@ -9,6 +9,7 @@ import {
   AUTOMATION_MIN_IPS,
   automationRange,
   VCF_OPS_LB_NOTE,
+  VCF_OPS_LOAD_BALANCERS,
 } from "../vcfx/vcfServices.js";
 import { VCENTER_STORAGE_SIZES, vcenterStorageGB, vcenterStorageSize } from "../vcfx/vcenter.js";
 import {
@@ -977,7 +978,12 @@ function St({
             ),
           }
         : {}),
-      vcfOperations: N("vcf-ops", 3),
+      // Keep the VIP hostname and load balancer choice: they are design decisions, not addresses.
+      vcfOperations: {
+        ...N("vcf-ops", 3),
+        ...(l && l.vcfOperations && l.vcfOperations.vipHostname ? { vipHostname: l.vcfOperations.vipHostname } : {}),
+        ...(l && l.vcfOperations && l.vcfOperations.loadBalancer ? { loadBalancer: l.vcfOperations.loadBalancer } : {}),
+      },
       vcfAutomation: N("vcf-auto", 3),
       ...(is91
         ? (() => {
@@ -1570,6 +1576,28 @@ function St({
                     />
                   </div>
                 </div>
+                {t.key === "vcfOperations" && (
+                  <div className="mt-2">
+                    <label className="block text-xs text-blueprint-text-dim mb-1">External load balancer</label>
+                    <select
+                      data-testid="vcf-ops-load-balancer"
+                      value={(n && n.loadBalancer) || ""}
+                      onChange={(B) =>
+                        d({
+                          ...l,
+                          vcfOperations: { ...(l && l.vcfOperations), loadBalancer: B.target.value || undefined },
+                        })
+                      }
+                      className="bp-input w-64 text-sm"
+                    >
+                      {VCF_OPS_LOAD_BALANCERS.map((o) => (
+                        <option value={o.id} key={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {t.key === "vcfOperations" && (
                   <p
                     className="mt-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-sm px-2 py-1.5"
