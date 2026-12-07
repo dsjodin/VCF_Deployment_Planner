@@ -1,5 +1,5 @@
 {
-  "name": "vcfdesigner-offline",
+  "name": "vcf-deployment-planner",
   "private": true,
   "type": "module",
   "scripts": {

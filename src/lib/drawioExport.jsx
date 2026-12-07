@@ -220,7 +220,7 @@ VCF Version: ${w(r.version)}
 Generated: ${new Date().toLocaleDateString()}`;
   c(S, 40, h, 400, 60, l);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="VCFDesigner" modified="${new Date().toISOString()}" agent="VCFDesigner" version="1.0" type="device">
+<mxfile host="VCF Deployment Planner" modified="${new Date().toISOString()}" agent="VCF Deployment Planner" version="1.0" type="device">
   <diagram id="vcf-architecture" name="VCF Architecture - ${o(r.name)}">
     <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="${Math.max(1100, h + 100)}" background="#ffffff">
       <root>

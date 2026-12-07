@@ -1,4 +1,4 @@
-// Builds dist/VCFDesigner.html, one self-contained file that opens from disk (file://) with no
+// Builds dist/VCFDeploymentPlanner.html, one self-contained file that opens from disk (file://) with no
 // web server or network access.
 //
 //   src/main.jsx        entry: app shell, router, design store, validation
@@ -11,7 +11,7 @@
 // esbuild bundles everything into one classic inline script (file:// blocks module scripts and
 // lazy import()), and the CSS and logo are inlined too. Routing uses the URL hash.
 //
-// Usage: npm install && npm run build   ->   dist/VCFDesigner.html
+// Usage: npm install && npm run build   ->   dist/VCFDeploymentPlanner.html
 
 import { build } from "esbuild";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(repo, "src");
-const outFile = join(repo, "dist", "VCFDesigner.html");
+const outFile = join(repo, "dist", "VCFDeploymentPlanner.html");
 
 const result = await build({
   entryPoints: [join(src, "main.jsx")],

@@ -5949,7 +5949,7 @@ const s_ = As()(
         }),
     }),
     {
-      name: "vcfdesigner-auth",
+      name: "vcf-deployment-planner-auth",
       partialize: (t) => ({
         user: t.user,
         isSignedIn: t.isSignedIn,
@@ -24581,7 +24581,7 @@ oy((t) => ({
     return uf(e, n) || t.has(e, n);
   },
 }));
-const z1 = "vcfdesigner";
+const z1 = "vcf-deployment-planner";
 const G1 = 1;
 const U1 = 1048576;
 let xa = null;
@@ -24634,7 +24634,7 @@ function qs() {
     return false;
   }
 }
-const Ui = "vcfdesigner-storage-strategy";
+const Ui = "vcf-deployment-planner-storage-strategy";
 function oi(t, e) {
   try {
     const n = JSON.parse(localStorage.getItem(Ui) || "{}");
@@ -24753,7 +24753,7 @@ function H1(t) {
   }
 }
 const X1 = {
-  name: "vcfdesigner-design",
+  name: "vcf-deployment-planner-design",
   storage: W1(),
   partialize: (t) => ({
     design: t.design,
@@ -26378,7 +26378,7 @@ const dn = As()(
       },
     }),
     {
-      name: "vcfdesigner-branding",
+      name: "vcf-deployment-planner-branding",
       version: 1,
     },
   ),
@@ -37176,7 +37176,7 @@ const Wi = As()(
       },
     }),
     {
-      name: "vcfdesigner-theme",
+      name: "vcf-deployment-planner-theme",
       partialize: (t) => ({
         mode: t.mode,
         resolvedMode: t.resolvedMode,
@@ -37218,7 +37218,7 @@ function by() {
   return "2.2.3";
 }
 const eI = "DolphusCY";
-const tI = "vcfdesigner-feedback";
+const tI = "vcf-deployment-planner-feedback";
 const wy = {
   bug: {
     label: "bug",
@@ -37504,7 +37504,7 @@ const Ln = As()(
         }),
     }),
     {
-      name: "vcfdesigner-file",
+      name: "vcf-deployment-planner-file",
       partialize: (t) => ({
         fileName: t.fileName,
         lastSavedAt: t.lastSavedAt,
@@ -37894,7 +37894,7 @@ const Se = As()(
       },
     }),
     {
-      name: "vcfdesigner-wizard",
+      name: "vcf-deployment-planner-wizard",
       version: 4,
       partialize: (t) => ({
         wizardCompleted: t.wizardCompleted,
@@ -37928,7 +37928,7 @@ const Of = As()(
       },
     }),
     {
-      name: "vcfdesigner-tour",
+      name: "vcf-deployment-planner-tour",
       version: 1,
       migrate: (t) =>
         t && typeof t == "object" && "tourVersion" in t && t.tourVersion !== _a
@@ -39900,7 +39900,7 @@ const _Component47 = U.forwardRef(function (e, n) {
 function GI() {
   return null;
 }
-const UI = "vcfdesigner-versions";
+const UI = "vcf-deployment-planner-versions";
 const qI = 1;
 const Lf = 5;
 let Ca = null;
@@ -40105,7 +40105,7 @@ function YI({
       className={`h-14 bg-blueprint-bg-card border-b border-blueprint-border flex items-center justify-between px-4 shrink-0 sticky top-0 z-30 ${n ? `border-t-[3px] ${s}` : ""}`}
     >
       <div className="flex items-center gap-3">
-        <img src={logoUrl} alt="VCF Designer" className="h-8 w-auto shrink-0" />
+        <img src={logoUrl} alt="VCF Deployment Planner" className="h-8 w-auto shrink-0" />
         <XI />
         <ZI />
         {e && (
@@ -40661,8 +40661,8 @@ function Ay(t, e, n) {
     $schema: "vcf-design",
     schemaVersion: Iy,
     exportedAt: r ? "0000-00-00T00:00:00.000Z" : new Date().toISOString(),
-    exportedBy: "VCF Designer",
-    vcfDesignerVersion: by(),
+    exportedBy: "VCF Deployment Planner",
+    vcfDeploymentPlannerVersion: by(),
     design: s,
   };
   if (n) {
@@ -41055,7 +41055,7 @@ function uA(t) {
   }
   return {
     success: false,
-    error: "Invalid file format. Expected a VCF Designer export file.",
+    error: "Invalid file format. Expected a VCF Deployment Planner export file.",
   };
 }
 async function pA(t) {
@@ -41313,7 +41313,7 @@ function xA(t, e = " (Copy)") {
   }
   return n;
 }
-const _A = "vcfdesigner-recent-projects";
+const _A = "vcf-deployment-planner-recent-projects";
 const SA = 1;
 const Wf = 5;
 let Na = null;
@@ -43626,9 +43626,9 @@ const QA = [
     involves: ["businessRequirements.primaryDriver", "infrastructure.siteTopology", "infrastructure.vcfVersion"],
     steps: ["Step 3 (Business) — primary business driver", "Step 4 (Infrastructure) — site-topology"],
     reason:
-      "Disaster-recovery driver on VCF 9.0. VMware does provide native DR — VCFDesigner just does not yet model a dedicated DR-site topology on a 9.0 target. You can still capture the DR/resilience intent in the physical design: a Stretched (metro) or Federated (multi-instance) topology gives cross-site protection on 9.0.",
+      "Disaster-recovery driver on VCF 9.0. VMware does provide native DR — VCF Deployment Planner just does not yet model a dedicated DR-site topology on a 9.0 target. You can still capture the DR/resilience intent in the physical design: a Stretched (metro) or Federated (multi-instance) topology gives cross-site protection on 9.0.",
     howToFix:
-      "On 9.0, pick a Stretched or Federated site topology to realise the DR/resilience intent. This is a VCFDesigner modelling gap, not a VMware product limitation (VMware Live Recovery covers DR on 9.0). Only surface while the topology is still single-site; once a resilient topology is chosen the intent is satisfied.",
+      "On 9.0, pick a Stretched or Federated site topology to realise the DR/resilience intent. This is a VCF Deployment Planner modelling gap, not a VMware product limitation (VMware Live Recovery covers DR on 9.0). Only surface while the topology is still single-site; once a resilient topology is chosen the intent is satisfied.",
     test: (t) => t.primaryDriver === "disaster-recovery" && !t.is91 && t.siteTopology === "single",
   },
 ];
@@ -55240,15 +55240,15 @@ function Jf(t, e) {
 class Jy extends Error {
   constructor() {
     super(
-      "This workbook is a VCF Designer report export — it cannot be re-imported without losing most of the design. To back up or transfer a design, use Save (.vcfdesign) or Export → JSON: both restore losslessly. Excel import is for VCF Planning Workbooks.",
+      "This workbook is a VCF Deployment Planner report export — it cannot be re-imported without losing most of the design. To back up or transfer a design, use Save (.vcfdesign) or Export → JSON: both restore losslessly. Excel import is for VCF Planning Workbooks.",
     );
-    this.name = "VcfDesignerExportError";
+    this.name = "VcfDeploymentPlannerExportError";
   }
 }
 function Qy(t) {
   var s;
   var r;
-  if (t.creator === "VCF Designer") {
+  if (t.creator === "VCF Deployment Planner" || t.creator === "VCF Designer") {
     return true;
   }
   const e = t.getWorksheet("Summary");
@@ -59235,10 +59235,10 @@ const sP = Object.freeze(
   Object.defineProperty(
     {
       __proto__: null,
-      VcfDesignerExportError: Jy,
+      VcfDeploymentPlannerExportError: Jy,
       clampImportedVersionToEnabledTrack: Vd,
       detectImportSourceType: Yy,
-      isVcfDesignerReportExport: Qy,
+      isVcfDeploymentPlannerReportExport: Qy,
       parseVCFPlanningWorkbookEnhanced: eb,
       rebuildDesignFromConfidence: nP,
     },
@@ -59789,7 +59789,7 @@ function _Component42({ onValidationChange: t }) {
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="text-lg font-semibold text-blueprint-white mb-2">Welcome to VCF Designer</h3>
+        <h3 className="text-lg font-semibold text-blueprint-white mb-2">Welcome to VCF Deployment Planner</h3>
         <p className="text-sm text-blueprint-text-dim">
           Name your project, choose the engagement type, and optionally import a VCF Planning Workbook to pre-fill
           design fields.
@@ -63665,7 +63665,7 @@ const $d = As()(
       },
     }),
     {
-      name: "vcfdesigner-beta-feedback",
+      name: "vcf-deployment-planner-beta-feedback",
       version: 2,
       migrate: (t, e) => {
         const n = t ?? {};
@@ -64848,18 +64848,18 @@ const bT = [
   },
   {
     id: "recommend",
-    question: "How likely are you to recommend VCF Designer to a colleague?",
+    question: "How likely are you to recommend VCF Deployment Planner to a colleague?",
     answerType: "scale",
   },
   {
     id: "timeSaved",
-    question: "Roughly how much time did VCF Designer save you on this design?",
+    question: "Roughly how much time did VCF Deployment Planner save you on this design?",
     answerType: "select",
     options: ["Under an hour", "A few hours", "About a day", "Several days", "A week or more"],
   },
   {
     id: "vsManual",
-    question: "If VCF Designer didn't exist, what would you have used instead?",
+    question: "If VCF Deployment Planner didn't exist, what would you have used instead?",
     answerType: "select",
     options: [
       "Excel and Word by hand",
@@ -64871,7 +64871,7 @@ const bT = [
   },
   {
     id: "oneThing",
-    question: "What's the ONE thing you'd tell a colleague about VCF Designer?",
+    question: "What's the ONE thing you'd tell a colleague about VCF Deployment Planner?",
     answerType: "select",
     options: [
       "It saves serious time",
@@ -64899,7 +64899,7 @@ const CT = [
     version: "2.2.3",
     items: [
       "Privacy policy updated to version 1.2: a new section explains how we contact VCF professionals who have not contacted us first, where those details come from, and how to opt out.",
-      "No change to how you use VCF Designer.",
+      "No change to how you use VCF Deployment Planner.",
     ],
   },
   {
@@ -64907,7 +64907,7 @@ const CT = [
     version: "2.2.2",
     items: [
       "The architecture diagram and enterprise settings now update straight away when you change the management cluster or its storage type.",
-      "Behind-the-scenes code quality improvements — no change to how you use VCF Designer.",
+      "Behind-the-scenes code quality improvements — no change to how you use VCF Deployment Planner.",
     ],
   },
   {
@@ -64923,7 +64923,7 @@ const CT = [
     version: "2.2.0",
     announce: false,
     items: [
-      "VCF 9.1: a workload domain can now use the management domain’s NSX Manager instead of its own. Its NSX Manager VMs drop out of the sizing, and VCF Designer checks the management NSX vCenter limit (2 on a Medium cluster, 16 on Large).",
+      "VCF 9.1: a workload domain can now use the management domain’s NSX Manager instead of its own. Its NSX Manager VMs drop out of the sizing, and VCF Deployment Planner checks the management NSX vCenter limit (2 on a Medium cluster, 16 on Large).",
       "VCF 9.1: a management domain on the Simple model now needs 3 hosts with vSAN (2 with NFS or Fibre Channel), as in Broadcom’s documentation. High Availability still needs 4.",
     ],
   },
@@ -64960,7 +64960,7 @@ const CT = [
     date: "2026-09-24",
     version: "2.1.3",
     items: [
-      "VCF Designer now starts faster: the Excel and Word export tools load only when you export, so the first download is about 45% smaller",
+      "VCF Deployment Planner now starts faster: the Excel and Word export tools load only when you export, so the first download is about 45% smaller",
       "Exports work exactly as before — the first export in a session may take a moment longer while its tools load",
     ],
   },
@@ -65082,7 +65082,7 @@ const CT = [
     date: "2026-07-18",
     version: "1.4.1",
     items: [
-      "Re-importing a VCF Designer Excel export is now caught before it can silently damage your design",
+      "Re-importing a VCF Deployment Planner Excel export is now caught before it can silently damage your design",
       "The import message points you to .vcfdesign or JSON backup, both of which restore a design losslessly",
     ],
   },
@@ -65117,7 +65117,7 @@ const CT = [
   },
 ];
 const kT = 21;
-const rb = "vcfdesigner-whatsnew-seen";
+const rb = "vcf-deployment-planner-whatsnew-seen";
 function NT(t, e, n) {
   const s = new Date(n.getTime() - kT * 24 * 60 * 60 * 1000);
   return t
@@ -65184,7 +65184,7 @@ function MT() {
   return (
     <div
       role="status"
-      aria-label="What's new in VCF Designer"
+      aria-label="What's new in VCF Deployment Planner"
       className="fixed bottom-6 left-6 z-50 w-80 rounded-lg border border-blueprint-border bg-blueprint-bg-card shadow-xl shadow-black/30"
     >
       <div className="flex items-center justify-between px-4 py-3 border-b border-blueprint-border/50">
@@ -65296,7 +65296,7 @@ function VT() {
   }, [f, l, c.isFleetInstance, h.pathname, m]);
   const [w, _] = D.useState(() => {
     try {
-      const ge = localStorage.getItem("vcfdesigner-collapsed-sections");
+      const ge = localStorage.getItem("vcf-deployment-planner-collapsed-sections");
       if (ge) {
         return JSON.parse(ge);
       }
@@ -65316,7 +65316,7 @@ function VT() {
         [de]: !ge[de],
       };
       try {
-        localStorage.setItem("vcfdesigner-collapsed-sections", JSON.stringify(Ke));
+        localStorage.setItem("vcf-deployment-planner-collapsed-sections", JSON.stringify(Ke));
       } catch {}
       return Ke;
     });
@@ -65430,7 +65430,7 @@ function VT() {
   const [pt, bt] = D.useState(false);
   const [St, Zn] = D.useState(() => {
     try {
-      return localStorage.getItem("vcfdesigner-sidebar-collapsed") === "true";
+      return localStorage.getItem("vcf-deployment-planner-sidebar-collapsed") === "true";
     } catch {
       return false;
     }
@@ -65439,7 +65439,7 @@ function VT() {
     Zn((de) => {
       const ge = !de;
       try {
-        localStorage.setItem("vcfdesigner-sidebar-collapsed", String(ge));
+        localStorage.setItem("vcf-deployment-planner-sidebar-collapsed", String(ge));
       } catch {}
       return ge;
     });
@@ -65515,7 +65515,7 @@ function VT() {
   }, []);
   D.useEffect(() => {
     const de = E || t.name;
-    document.title = `${de}${C ? " •" : ""} — VCF Designer`;
+    document.title = `${de}${C ? " •" : ""} — VCF Deployment Planner`;
   }, [E, C, t.name]);
   D.useEffect(() => {
     if (!sn) {
@@ -65528,7 +65528,7 @@ function VT() {
       if (St) {
         Zn(false);
         try {
-          localStorage.setItem("vcfdesigner-sidebar-collapsed", "false");
+          localStorage.setItem("vcf-deployment-planner-sidebar-collapsed", "false");
         } catch {}
       }
       const de = setTimeout(() => {
@@ -65650,7 +65650,7 @@ function BT() {
 function $T({ children: t }) {
   return <u.Fragment>{t}</u.Fragment>;
 }
-const oh = "vcfdesigner_gdpr_notice_v3";
+const oh = "vcf_deployment_planner_gdpr_notice_v3";
 function LT() {
   return null;
 }

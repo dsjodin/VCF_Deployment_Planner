@@ -284,7 +284,7 @@ function F(a, e, o) {
 }
 async function eo(a, e, o) {
   const t = new q.Workbook();
-  t.creator = "VCF Designer";
+  t.creator = "VCF Deployment Planner";
   t.created = new Date();
   ao(t, a, e);
   wo(t, a);

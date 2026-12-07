@@ -996,7 +996,7 @@ function Ve() {
   return (
     <div className="bp-card p-6 space-y-6">
       <h2 className="bp-section-title">Appearance</h2>
-      <p className="text-sm text-blueprint-text-dim">Customize the visual appearance of VCFDesigner.</p>
+      <p className="text-sm text-blueprint-text-dim">Customize the visual appearance of VCF Deployment Planner.</p>
       <div>
         <label className="block text-sm font-medium text-blueprint-text-secondary mb-3">Theme</label>
         <div className="space-y-3">

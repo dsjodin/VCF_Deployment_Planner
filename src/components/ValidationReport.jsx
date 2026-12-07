@@ -38,7 +38,7 @@ const P =
   "https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-9-0-and-later/9-1/design/vmware-cloud-foundation-concepts/vcf-management-services-models.html";
 const x = {
   "lab-mode-active": {
-    source: "VCF Designer Internal",
+    source: "VCF Deployment Planner Internal",
     vcfVersions: ["9.0", "9.0.1", "9.0.2"],
     rationale:
       "Lab/homelab mode relaxes production minimums (e.g. 2-host management domain) to allow smaller deployments for testing.",
@@ -1720,7 +1720,7 @@ const x = {
     rationale: "VCF requires vSphere Distributed Switch (VDS); environments using Standard Switch need migration.",
   },
   "migration-source-info": {
-    source: "VCF Designer Internal",
+    source: "VCF Deployment Planner Internal",
     vcfVersions: ["9.0", "9.0.1", "9.0.2"],
     rationale: "Informational record of the import source file and cluster used to seed this design.",
   },
