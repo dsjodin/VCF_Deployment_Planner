@@ -162,6 +162,31 @@ export function vcfServicesIssues(design) {
   const push = (id, severity, message) => out.push({ id, severity, category: "network", message, link });
   const v = vcfmsOf(design);
 
+  // VCF Operations and its cloud proxy are deployed new on the first instance (workbook Deploy
+  // Management Domain 161-180); with them excluded the bring-up JSON leaves out vcfOperationsSpec,
+  // vcfOperationsCollectorSpec and licenseServerSpec.
+  const oa = design.managementDomain.operationsAndAutomation;
+  if (oa && design.isFirstInstance !== false) {
+    const opsLink = { path: "/management", label: "Operations & Automation" };
+    if (oa.deploymentModel === "exclude" || (oa.vcfOperations && oa.vcfOperations.mode === "exclude"))
+      out.push({
+        id: "vcf-operations-excluded",
+        severity: "error",
+        category: "appliance",
+        message:
+          "VCF Operations is excluded, but VCF 9.1 deploys it with the management domain. Choose HA or Simple: the bring-up JSON otherwise leaves out VCF Operations, its cloud proxy and the license server",
+        link: opsLink,
+      });
+    else if (oa.vcfOperationsCollector && oa.vcfOperationsCollector.mode === "exclude")
+      out.push({
+        id: "vcf-operations-collector-excluded",
+        severity: "error",
+        category: "appliance",
+        message: "VCF Operations Collector (cloud proxy) is excluded, but VCF 9.1 deploys it with VCF Operations",
+        link: opsLink,
+      });
+  }
+
   if (!v.cidr) {
     push(
       "vcfms-ip-range-missing",
