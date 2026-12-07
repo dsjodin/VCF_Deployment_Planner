@@ -2579,7 +2579,12 @@ function _Component8({ embedded: l } = {}) {
       const ke = {
         sddcManager: y(T.sddcManager, C == null ? undefined : C.sddcManager, false),
         vSphereClusterServices: y(T.vSphereClusterServices, C == null ? undefined : C.vSphereClusterServices, true),
-        vCenterServer: y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
+        vCenterServer: T.vCenterServer
+          ? {
+              ...y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
+              formFactor: T.vCenterServer.formFactor || "medium",
+            }
+          : y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
         nsxManagers: _
           ? {
               ...y(_, C == null ? undefined : C.nsxManagers, false),

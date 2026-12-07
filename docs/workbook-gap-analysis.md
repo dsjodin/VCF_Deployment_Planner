@@ -65,7 +65,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Proxy för depot (protokoll, FQDN, port, autentisering) | Deploy Management Domain 14–20 | Inga fält. Ingår inte i bring-up-JSON:en, sätts i VCF Installer | Saknas, påverkar inte exporten | API-dokumentation |
 | Återanvänd befintlig VCF Operations, vCenter, VCF Automation | Deploy Management Domain 31–34 | Existing fleet finns. Befintlig vCenter/Operations bara i brownfield-validering | Delvis | Kod |
 | Deployment model (simple/HA) och storlek | Deploy Management Domain 39–40 | Finns (`operationsAndAutomation.deploymentModel`, storlek per komponent) | Finns | Kod |
-| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. Management-vCenter går inte att välja storlek på: sizingen räknar med medium, men exporten skriver fast `small`/`lstorage` (API: tiny–xlarge, lstorage/xlstorage) | Delvis | Kod + API-dokumentation |
+| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. Management-vCenter: storleken väljs under Management VMs och sparas nu i designen. Bring-up-JSON:en skriver samma storlek som sizingen räknar med (default medium, tidigare fast `small`; extra-large blir `xlarge`). `storageSize` är fortfarande fast `lstorage` | Åtgärdad för vCenter | Kod + API-dokumentation |
 
 ## 5. Day-N och post-deploy
 

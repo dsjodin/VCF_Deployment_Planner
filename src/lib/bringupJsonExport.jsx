@@ -83,6 +83,13 @@ function U(e) {
   }
   return n;
 }
+// SddcVcenterSpec.vmSize from the management vCenter form factor on the Management page. Sizing
+// counts medium when none is chosen, so the export does the same (it used to write small).
+const VCENTER_VM_SIZES = { tiny: "tiny", small: "small", medium: "medium", large: "large", "extra-large": "xlarge" };
+function vcenterVmSize(e) {
+  const vc = e.managementVMRequirements && e.managementVMRequirements.vCenterServer;
+  return (vc && VCENTER_VM_SIZES[vc.formFactor]) || "medium";
+}
 function G(e, n, t) {
   var i;
   var p;
@@ -90,7 +97,7 @@ function G(e, n, t) {
     (p = (i = e.managementDomain.applianceIPs) == null ? undefined : i.vCenterServer) == null ? undefined : p.hostname;
   return {
     vcenterHostname: u(r, `${n}-vc01`, t),
-    vmSize: "small",
+    vmSize: vcenterVmSize(e),
     useExistingDeployment: false,
     ssoDomain: "vsphere.local",
     storageSize: "lstorage",
