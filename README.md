@@ -1,20 +1,8 @@
 # VCF Deployment Planner
 
-A planning tool for VMware Cloud Foundation 9.x deployments, forked from VCFDesigner. It runs fully offline as **one HTML file**. You don't need a web server, PowerShell or a network connection.
+A planning tool for VMware Cloud Foundation 9.x deployments.
 
 **To use it:** copy `dist/VCFDeploymentPlanner.html` anywhere (local disk, USB stick, file share) and double-click it.
-
-## Why the PowerShell server is no longer needed
-
-The original package (`source/`) shipped `START-OFFLINE.cmd` + `server.ps1`, a small localhost web server. It had nothing to compute. It existed only because the captured Vite build can't run from `file://`:
-
-| Problem on `file://` | Fix in `dist/VCFDeploymentPlanner.html` |
-|---|---|
-| `<script type="module">` and lazy `import()` chunks are blocked by the browser (origin `null`) | All JS chunks are bundled into one classic inline script |
-| Absolute URLs (`/assets/…`, `/logo.svg`, a few plain links) point at the drive root | CSS and logo are inlined, Vite's chunk preloader is disabled, and plain links are routed in the app |
-| React Router uses real URL paths (`/domains`, `/nsx`, …) | Switched to hash routing (`VCFDeploymentPlanner.html#/domains`) |
-
-The Content-Security-Policy is kept as a `<meta>` tag, so the page still cannot contact external hosts.
 
 ## Moving your existing designs
 
