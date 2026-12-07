@@ -67,9 +67,9 @@ export const nfsNetworkPatches = [
   // ---- validation ----
   {
     chunk: 'index',
-    why: 'NFS network validation (missing, incomplete, IP range smaller than host count)',
+    why: 'extra validation: NFS network (missing, incomplete, IP range < hosts) and consolidated checks',
     find: 's(o,`Mgmt > ${a.name} > Additional #${l+1}`)});return e}',
-    replace: 's(o,`Mgmt > ${a.name} > Additional #${l+1}`)});return window.vcfx.storageNetworkIssues(t).forEach(x=>e.push(x)),e}',
+    replace: 's(o,`Mgmt > ${a.name} > Additional #${l+1}`)});return window.vcfx.validationIssues(t).forEach(x=>e.push(x)),e}',
   },
 
   // ---- bring-up JSON ----

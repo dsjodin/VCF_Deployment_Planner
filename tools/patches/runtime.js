@@ -276,6 +276,216 @@
     return [first, ...dvs.slice(1)];
   }
 
+  // ---------- consolidated architecture ------------------------------------------------------
+  // "Consolidated" = management and workloads share the management domain (same vCenter, NSX
+  // Manager and clusters). Workbook: Prerequisite Checklist row 8 (2 hosts NFS/FC, 3 vSAN in the
+  // simple model, 4 for HA) and Configure Management Domain rows 88-272 (NSX Edge cluster, VPC
+  // and Supervisor configured on the management domain).
+
+  /** The design or the active fleet instance, the same rule the app's store uses. */
+  function activeView() {
+    const st = api.store && api.store.getState();
+    if (!st) return null;
+    const id = st.activeInstanceId;
+    const d = st.design;
+    if (!id || id === 'current') return d;
+    return ((d.fleetConfig && d.fleetConfig.vcfInstances) || []).find((i) => i.id === id) || d;
+  }
+
+  const isConsolidatedDomain = (dom) => !!dom && dom.architecture === 'consolidated';
+  const isConsolidated = (view) => !!view && isConsolidatedDomain(view.managementDomain);
+
+  function setArchitecture(arch) {
+    api.store.getState().updateActiveInstanceManagementDomain({ architecture: arch });
+  }
+
+  const PILL = 'text-xs font-medium px-2 py-0.5 rounded-full bg-blueprint-cyan/15 text-blueprint-cyan border border-blueprint-cyan/30';
+
+  /** Heading text of the management domain card. */
+  function mgmtTitle({ jsx: e, domain }) {
+    if (!isConsolidatedDomain(domain)) return 'Management Domain';
+    return e.jsxs('span', {
+      className: 'flex items-center gap-2',
+      'data-testid': 'consolidated-title',
+      children: ['Consolidated Domain', e.jsx('span', { className: PILL, children: 'Management + Workload' })],
+    });
+  }
+
+  /** Standard / Consolidated segmented switch in the management domain header. */
+  function architectureToggle({ jsx: e, domain }) {
+    const current = isConsolidatedDomain(domain) ? 'consolidated' : 'standard';
+    const btn = (value, label, title) =>
+      e.jsx('button', {
+        type: 'button',
+        title,
+        onClick: () => current !== value && setArchitecture(value),
+        'data-testid': `arch-${value}`,
+        'aria-pressed': current === value,
+        className: `px-3 py-1 text-xs font-medium transition-colors ${current === value ? 'bg-blueprint-cyan text-blueprint-bg' : 'text-blueprint-text-secondary hover:text-blueprint-white'}`,
+        children: label,
+      }, value);
+    return e.jsxs('div', {
+      className: 'flex items-center rounded-lg border border-blueprint-border overflow-hidden',
+      role: 'group',
+      'aria-label': 'Architecture model',
+      children: [
+        btn('standard', 'Standard', 'Dedicated management domain; workloads run in workload domains'),
+        btn('consolidated', 'Consolidated', 'Management and workloads share this domain'),
+      ],
+    });
+  }
+
+  /** Explanation under the header when the domain is consolidated. */
+  function consolidatedBanner({ jsx: e, domain }) {
+    if (!isConsolidatedDomain(domain)) return null;
+    const storage = firstClusterStorage(domain).type || '';
+    const minHosts = storage.startsWith('vsan') ? 3 : 2;
+    const items = [
+      'One vCenter, one NSX Manager and the same clusters serve both management appliances and workloads.',
+      'Protect the management appliances with a resource pool (high shares and a reservation) and put workloads in their own pool. See the generated design decisions.',
+      'Workload networks go on the Network page (VM networks) or as NSX VPCs on the VPC Networking page. An NSX Edge cluster is configured on this domain.',
+      'Running vSphere Supervisor / VKS? Enable it on a cluster below.',
+      `Minimum hosts: ${minHosts} with the simple deployment model (${storage.startsWith('vsan') ? 'vSAN' : 'NFS/FC'}), 4 for high availability. Size for management plus workloads with N+1.`,
+    ];
+    return e.jsxs('div', {
+      className: 'mb-4 p-3 bg-blueprint-cyan/10 border border-blueprint-cyan/30 rounded-lg text-sm',
+      'data-testid': 'consolidated-banner',
+      children: [
+        e.jsx('p', { className: 'text-blueprint-cyan font-medium mb-1', children: 'Consolidated architecture: management and workloads share this domain' }),
+        e.jsx('ul', { className: 'list-disc pl-5 space-y-0.5 text-blueprint-text-secondary', children: items.map((t, i) => e.jsx('li', { children: t }, i)) }),
+      ],
+    });
+  }
+
+  /** Replaces the Workload Domains empty state, or warns when WLDs exist in a consolidated design. */
+  function consolidatedWldNotice({ jsx: e, view }) {
+    if (!isConsolidated(view)) return null;
+    const n = (view.workloadDomains || []).length;
+    const toStandard = e.jsx('button', {
+      type: 'button',
+      onClick: () => setArchitecture('standard'),
+      className: 'text-blueprint-cyan hover:text-blueprint-white transition-colors text-sm',
+      children: 'Switch to Standard architecture',
+    });
+    if (n === 0) {
+      return e.jsxs('div', {
+        className: 'bg-blueprint-bg-card rounded-xl border-2 border-dashed border-blueprint-border p-8 text-center',
+        'data-testid': 'consolidated-wld-notice',
+        children: [
+          e.jsx('p', { className: 'text-blueprint-text-secondary mb-1', children: 'No separate workload domains in a consolidated design' }),
+          e.jsx('p', { className: 'text-blueprint-text-dim text-sm mb-4', children: 'Workloads run in the Consolidated Domain above. Add clusters there for more capacity, or switch to Standard to build dedicated workload domains.' }),
+          toStandard,
+        ],
+      });
+    }
+    return e.jsxs('div', {
+      className: 'mb-4 p-3 bg-blueprint-amber/10 border border-blueprint-amber/30 rounded-lg text-sm',
+      'data-testid': 'consolidated-wld-warning',
+      children: [
+        e.jsx('p', { className: 'text-blueprint-amber font-medium', children: `The design is consolidated but has ${n} workload domain${n === 1 ? '' : 's'}` }),
+        e.jsx('p', { className: 'text-blueprint-text-secondary mt-1 mb-2', children: 'In a consolidated design workloads run in the management domain. Either switch to Standard, or remove the workload domains below.' }),
+        toStandard,
+      ],
+    });
+  }
+
+  /** Domains listed on the VKS page: the consolidated management domain counts as a workload domain. */
+  function vksDomains(view) {
+    const wlds = (view && view.workloadDomains) || [];
+    if (!isConsolidated(view)) return wlds;
+    const m = view.managementDomain;
+    return [{ ...m, id: 'management', name: 'Consolidated Domain (Management + Workload)' }, ...wlds];
+  }
+
+  /** "Capacity left for workloads" card on the Sizing page for consolidated designs. */
+  function consolidatedCapacityCard({ jsx: e, sizing }) {
+    if (!sizing || !isConsolidated(activeView())) return null;
+    const m = sizing.managementDomain || {};
+    const hosts = m.totalHosts || 0;
+    const keep = hosts > 1 ? (hosts - 1) / hosts : 0; // N+1: survive one host failure
+    const cores = (m.totalCpu || 0) * keep;
+    const ram = (m.totalRamGB || 0) * keep;
+    const demand = ['appliances', 'managementVMs'].reduce(
+      (a, k) => ({ vcpu: a.vcpu + ((sizing[k] && sizing[k].vcpu) || 0), ramGB: a.ramGB + ((sizing[k] && sizing[k].ramGB) || 0), storageGB: a.storageGB + ((sizing[k] && sizing[k].storageGB) || 0) }),
+      { vcpu: 0, ramGB: 0, storageGB: 0 },
+    );
+    const freeCores = Math.floor(cores - demand.vcpu);
+    const freeRam = Math.floor(ram - demand.ramGB);
+    const freeTB = (m.totalStorageTB || 0) - demand.storageGB / 1024;
+    const tone = (free, total) => (free <= 0 ? 'text-red-400' : free < total * 0.2 ? 'text-blueprint-amber' : 'text-blueprint-white');
+    const stat = (label, value, sub, cls) =>
+      e.jsxs('div', {
+        className: 'bp-stat-card p-4',
+        children: [
+          e.jsx('p', { className: 'text-blueprint-text-secondary text-sm', children: label }),
+          e.jsx('p', { className: `text-2xl font-bold bp-mono ${cls}`, children: value }),
+          e.jsx('p', { className: 'text-xs text-blueprint-text-dim mt-1', children: sub }),
+        ],
+      }, label);
+    return e.jsxs('div', {
+      className: 'bp-card p-6 mb-6',
+      'data-testid': 'consolidated-capacity',
+      children: [
+        e.jsx('h2', { className: 'text-xl font-semibold mb-1 text-blueprint-white', children: 'Capacity left for workloads (consolidated)' }),
+        e.jsx('p', {
+          className: 'text-sm text-blueprint-text-dim mb-4',
+          children: `Management domain after N+1 (${hosts > 1 ? `${hosts - 1} of ${hosts} hosts` : 'needs at least 2 hosts'}), minus management VMs and appliances reserved 1:1 (${demand.vcpu} vCPU, ${demand.ramGB} GB RAM, ${(demand.storageGB / 1024).toFixed(1)} TB).`,
+        }),
+        e.jsx('div', {
+          className: 'grid grid-cols-1 md:grid-cols-4 gap-4',
+          children: [
+            stat('Physical cores', freeCores.toLocaleString(), `of ${Math.floor(cores)} after N+1`, tone(freeCores, cores)),
+            stat('Workload vCPU at 4:1', Math.max(0, freeCores * 4).toLocaleString(), 'planning ratio, adjust to your policy', tone(freeCores, cores)),
+            stat('RAM', `${freeRam.toLocaleString()} GB`, `of ${Math.floor(ram).toLocaleString()} GB after N+1`, tone(freeRam, ram)),
+            stat('Storage', `${freeTB.toFixed(1)} TB`, 'usable, after management VMs', tone(freeTB, m.totalStorageTB || 0)),
+          ],
+        }),
+      ],
+    });
+  }
+
+  /** Extra design decisions for consolidated designs (appended after the architecture decision). */
+  function consolidatedDecisions(mgmt) {
+    if (!isConsolidatedDomain(mgmt)) return [];
+    return [
+      {
+        category: 'compute',
+        decision: 'Separate management and workload capacity in the consolidated cluster with vSphere resource pools',
+        rationale:
+          'Management appliances (vCenter, NSX Manager, SDDC Manager, VCF Operations, VCF Automation) share hosts with workloads. A management resource pool with high shares and a CPU/memory reservation that matches the management footprint protects the control plane under contention, while workloads run in their own pool.',
+        implications:
+          'Reservations must be updated when appliances are added or resized. Do not place workload VMs at the cluster root next to the resource pools, since siblings with different share levels give unpredictable results.',
+        decisionType: 'Recommendation',
+      },
+      {
+        category: 'network',
+        decision: 'Connect workloads through NSX in the management domain (VPCs or segments on an NSX Edge cluster)',
+        rationale:
+          'In a consolidated design there is no workload domain NSX instance. Workload networking is built on the management domain NSX Manager with an NSX Edge cluster, as in the workbook tab Configure Management Domain (NSX Edge cluster, VPC configuration).',
+        implications:
+          'Edge sizing and uplink/BGP design must cover workload north-south traffic as well as management. Plan the move to dedicated workload domains if workload networking outgrows the shared Edge cluster.',
+        decisionType: 'Recommendation',
+      },
+    ];
+  }
+
+  /** Extra validation findings for consolidated designs. */
+  function consolidatedIssues(t) {
+    const out = [];
+    if (!isConsolidated(t)) return out;
+    const n = (t.workloadDomains || []).length;
+    if (n > 0) {
+      out.push({
+        id: 'consolidated-with-workload-domains',
+        severity: 'warning',
+        category: 'architecture',
+        message: `Consolidated architecture is selected but the design has ${n} workload domain${n === 1 ? '' : 's'}. Workloads in a consolidated design run in the management domain: switch to Standard or remove the workload domains.`,
+        link: { path: '/domains', label: 'Domain Config' },
+      });
+    }
+    return out;
+  }
+
   // ---------- exports ------------------------------------------------------------------------
 
   function excelExtraSegments(design) {
@@ -283,7 +493,20 @@
     return nc.nfs ? [{ name: 'NFS', segment: nc.nfs }] : [];
   }
 
-  window.vcfx = {
+  const api = {
+    store: null, // set by the consolidated patch in the entry chunk
+    activeView,
+    isConsolidated,
+    isConsolidatedDomain,
+    setArchitecture,
+    mgmtTitle,
+    architectureToggle,
+    consolidatedBanner,
+    consolidatedWldNotice,
+    vksDomains,
+    consolidatedCapacityCard,
+    consolidatedDecisions,
+    validationIssues: (t) => [...storageNetworkIssues(t), ...consolidatedIssues(t)],
     clusterStorage,
     principalNfs,
     usesNfs,
@@ -297,4 +520,5 @@
     bringupDvsSpecs,
     excelExtraSegments,
   };
+  window.vcfx = api;
 })();
