@@ -6,11 +6,11 @@ Status:
 
 - **Saknas**: vcfdesign har ingen motsvarighet.
 - **Delvis**: något finns, men inte det workbooken frågar efter.
-- **Åtgärdad**: fixad i den här omgången med en patch i `tools/patches/`.
+- **Åtgärdad**: fixad i den här omgången, logiken ligger i `src/vcfx/runtime.js`.
 
 Verifiering:
 
-- **Kod**: kontrollerad i den minifierade koden, och för åtgärdade punkter även i appen med Playwright.
+- **Kod**: kontrollerad i koden, och för åtgärdade punkter även i appen med Playwright.
 - **Ej hittad**: ingen träff på rimliga sökord i koden. Det är troligt men inte bevisat att funktionen saknas.
 
 ## Sammanfattning
@@ -25,7 +25,7 @@ De största luckorna gäller nätverk och vDS. Workbooken modellerar varje trafi
 | NFS-portgroup och bind to vmknic | Deploy Management Domain 213, 280–284 | Nya fält på NFS-segmentet (`portGroupName`, `bindToVmknic`) | Åtgärdad | Kod + Playwright |
 | NFS-nät för WLD (network pool) | Configure Management Domain 351, Deploy Workload Domain 79 | Saknades helt på WLD-nätsidan. Nu finns NFS-kort per WLD | Åtgärdad | Kod + Playwright |
 | Bring-up-JSON för NFS-principal storage | Deploy Management Domain 211–213 | Exporten skrev alltid `vsanSpec`. Nu `nfsDatastoreSpec` och `NFS` i `networkSpecs` och `dvsSpecs` | Åtgärdad | Kod + Playwright |
-| Bring-up-JSON för FC-principal storage | Deploy Management Domain 204–213 | Exporten skriver `vsanSpec` även för FC | Saknas | Kod. Exakt FC-schema för VCF Installer ej verifierat, därför inte patchat |
+| Bring-up-JSON för FC-principal storage | Deploy Management Domain 204–213 | Exporten skriver `vsanSpec` även för FC | Saknas | Kod. Exakt FC-schema för VCF Installer ej verifierat, därför inte åtgärdat |
 | vSAN data-in-transit-kryptering, rekey-läge och intervall | Deploy Management Domain 60, 208–210 | Inga fält | Saknas | Ej hittad |
 | Auto-claim av HCL-inkompatibla diskar | Deploy Management Domain 61 | Inga fält | Saknas | Ej hittad |
 | vSAN Storage Client- och vSAN storage cluster-nät (vSAN Max) | Deploy Workload Domain 105–127, Deploy Cluster 71–93 | Nämns bara i text i HLD och licensiering | Saknas | Kod |
@@ -96,9 +96,7 @@ Kvar att göra för consolidated:
 
 ## Hur ändringarna är byggda
 
-Repot har ingen källkod, bara den fångade builden. Ändringarna ligger därför som patchar:
+Ändringarna gjordes först som strängpatchar mot den fångade, minifierade builden. Repot är nu en fork med uppackad källkod i `src/`, och patcharna är vanliga ändringar i koden:
 
-- `tools/patches/runtime.js`: läsbar logik (`window.vcfx`) som byggsteget lägger in före bundlen.
-- `tools/patches/nfs-network.mjs` och `tools/patches/consolidated.mjs`: korta strängpatchar mot de minifierade chunkarna som anropar runtime.
-
-Varje patch ska träffa exakt en gång, och bygget avbryts om en chunk saknas. Därmed går en ny fångst sönder högljutt i stället för att tyst tappa funktioner.
+- `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
+- Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
