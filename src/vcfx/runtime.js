@@ -512,15 +512,18 @@ function vksDomains(view) {
  * Capacity model for the consolidated card, after the workbook tab Management Domain Sizing:
  * CPU and RAM on N-1 hosts, with CPU and memory oversubscription for the management VMs
  * (sizing_cpu_oversubscription and sizing_ram_oversubscription, 1:1 in the workbook example; its
- * guidance calls 2:1 enough for most management domains). The workbook's 30 % host rebuild and
- * operations reserve applies to vSAN capacity only, so it is not used for CPU and RAM here.
+ * guidance calls 2:1 enough for most management domains). Storage: the app's usable capacity
+ * already takes off the vSAN protection policy and slack (30 % ESA, 25 % OSA), which stands for the
+ * workbook's host rebuild and operations reserve. The demand adds swap files (the VMs' RAM, rows
+ * R16-R17) and the estimated growth (sizing_estimated_growth, 10 %), as the workbook does.
  * Stored on managementDomain.consolidatedCapacity.
  */
-const CAPACITY_DEFAULTS = { mgmtCpuRatio: 1, mgmtRamRatio: 1, workloadCpuRatio: 4 };
+const CAPACITY_DEFAULTS = { mgmtCpuRatio: 1, mgmtRamRatio: 1, workloadCpuRatio: 4, storageGrowthPct: 10 };
 const CAPACITY_LIMITS = {
   mgmtCpuRatio: [1, 10],
   mgmtRamRatio: [1, 4],
   workloadCpuRatio: [1, 20],
+  storageGrowthPct: [0, 100],
 };
 
 function capacitySettings(domain) {
@@ -570,7 +573,9 @@ function consolidatedCapacity(sizing, domain) {
     freeCores,
     workloadVcpu: Math.max(0, freeCores * set.workloadCpuRatio),
     freeRam: Math.floor(ram - mgmtRam),
-    freeTB: (m.totalStorageTB || 0) - demand.storageGB / 1024,
+    // VM disks plus swap files (RAM), plus estimated growth.
+    storageDemandTB: ((demand.storageGB + demand.ramGB) * (1 + set.storageGrowthPct / 100)) / 1024,
+    freeTB: (m.totalStorageTB || 0) - ((demand.storageGB + demand.ramGB) * (1 + set.storageGrowthPct / 100)) / 1024,
     totalTB: m.totalStorageTB || 0,
   };
 }
@@ -610,7 +615,7 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
                 type: "number",
                 min: CAPACITY_LIMITS[key][0],
                 max: CAPACITY_LIMITS[key][1],
-                step: 0.5,
+                step: key === "storageGrowthPct" ? 5 : 0.5,
                 value: stored[key] ?? CAPACITY_DEFAULTS[key],
                 onChange: (ev) => setCapacity(key, ev.target.value === "" ? "" : Number(ev.target.value)),
                 "data-testid": `capacity-${key}`,
@@ -634,7 +639,7 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
       }),
       e.jsx("p", {
         className: "text-sm text-blueprint-text-dim mb-4",
-        children: `Management domain after N+1 (${c.hosts > 1 ? `${c.hosts - 1} of ${c.hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances (${c.demand.vcpu} vCPU at ${s.mgmtCpuRatio}:1 = ${Math.ceil(c.mgmtCores)} cores, ${c.demand.ramGB} GB RAM at ${s.mgmtRamRatio}:1, ${(c.demand.storageGB / 1024).toFixed(1)} TB).`,
+        children: `Management domain after N+1 (${c.hosts > 1 ? `${c.hosts - 1} of ${c.hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances (${c.demand.vcpu} vCPU at ${s.mgmtCpuRatio}:1 = ${Math.ceil(c.mgmtCores)} cores, ${c.demand.ramGB} GB RAM at ${s.mgmtRamRatio}:1, ${c.storageDemandTB.toFixed(1)} TB storage with swap files and ${s.storageGrowthPct} % growth).`,
       }),
       e.jsx("div", {
         className: "flex flex-wrap gap-6 mb-4",
@@ -642,6 +647,7 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
           field("mgmtCpuRatio", "Management CPU oversubscription", ": 1"),
           field("mgmtRamRatio", "Management memory oversubscription", ": 1"),
           field("workloadCpuRatio", "Workload vCPU per core", ": 1"),
+          field("storageGrowthPct", "Storage growth", "%"),
         ],
       }),
       e.jsx("div", {
@@ -665,13 +671,18 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
             `of ${Math.floor(c.ram).toLocaleString()} GB after N+1`,
             tone(c.freeRam, c.ram),
           ),
-          stat("Storage", `${c.freeTB.toFixed(1)} TB`, "usable, after management VMs", tone(c.freeTB, c.totalTB)),
+          stat(
+            "Storage",
+            `${c.freeTB.toFixed(1)} TB`,
+            "usable (after vSAN policy and slack), after management VMs",
+            tone(c.freeTB, c.totalTB),
+          ),
         ],
       }),
       e.jsx("p", {
         className: "text-xs text-blueprint-text-dim mt-3",
         children:
-          "Management oversubscription defaults to 1:1, as in the workbook tab Management Domain Sizing. Its guidance calls 2:1 enough for most management domains: monitor and add hosts if management performance suffers. Storage is not reduced for vSAN rebuild reserve or growth.",
+          "Management oversubscription defaults to 1:1, as in the workbook tab Management Domain Sizing. Its guidance calls 2:1 enough for most management domains: monitor and add hosts if management performance suffers. Usable storage already excludes the vSAN protection policy and slack (the workbook's rebuild and operations reserve).",
       }),
     ],
   });

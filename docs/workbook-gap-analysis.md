@@ -89,11 +89,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Minsta antal hostar | Prerequisite Checklist 8 (2 NFS/FC, 3 vSAN simple, 4 HA) | Wizarden sa "4+", valideringen tillät 2/3, men host count-fältet höjde allt under 4 till 4 | En gemensam regel (`vcfx.mgmtMinHosts`) för fältet, hjälptexten, valideringen och wizardkontrollen HC-07. Wizarden ger 2 hostar för NFS/FC i consolidated på 9.1 | Playwright |
 | Resurspooler och NSX för workloads | Configure Management Domain 88–238 | Inga design decisions | Två nya design decisions | Playwright |
 
-Kapacitetskortet följer workbookens flik Management Domain Sizing: CPU och RAM på N−1 hostar, med valbar oversubscription för management (`sizing_cpu_oversubscription` och `sizing_ram_oversubscription`, 1:1 som default precis som i workbookens exempel) och en valbar kvot vCPU per kärna för workloads (default 4:1). Med standardvärdena blir siffrorna desamma som förut. Workbookens 30 % "Host Rebuild and Operations Reserve" gäller bara vSAN-kapaciteten och används inte för CPU och RAM.
-
-Kvar att göra för consolidated:
-
-- Storage-siffran på kapacitetskortet drar inte av vSAN-reserven (30 %) eller tillväxt (10 %) som workbooken gör.
+Kapacitetskortet följer workbookens flik Management Domain Sizing: CPU och RAM på N−1 hostar, med valbar oversubscription för management (`sizing_cpu_oversubscription` och `sizing_ram_oversubscription`, 1:1 som default precis som i workbookens exempel) och en valbar kvot vCPU per kärna för workloads (default 4:1). Med standardvärdena blir siffrorna desamma som förut. Workbookens 30 % "Host Rebuild and Operations Reserve" gäller bara vSAN-kapaciteten och används inte för CPU och RAM. För storage drar appens usable-kapacitet redan av skyddspolicyn och slack (30 % ESA, 25 % OSA), som motsvarar den reserven. Behovet räknas som i workbooken: VM-diskar plus swap-filer (VM:arnas RAM) plus tillväxt (default 10 %, valbar).
 
 ## Hur ändringarna är byggda
 
