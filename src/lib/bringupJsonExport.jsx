@@ -1,5 +1,5 @@
 import { vcfx } from "../vcfx/runtime.js";
-import { automationInternalCidr, vcfmsInternalCidr, vcfmsIpv4Pool } from "../vcfx/vcfServices.js";
+import { automationInternalCidr, automationIpPool, vcfmsInternalCidr, vcfmsIpv4Pool } from "../vcfx/vcfServices.js";
 import { bringupDvsSpecs as vdsDvsSpecs, bringupNetworkSpecs as vdsNetworkSpecs } from "../vcfx/vds.js";
 import { aF as x, b as I, k as D } from "../main.jsx";
 import { g as O } from "./clusterStorage.jsx";
@@ -260,7 +260,7 @@ function Y(e, n, t, o) {
     nodePrefix: i,
     platformFqdn: o,
     useExistingDeployment: false,
-    ipPool: l,
+    ipPool: automationIpPool(e, l),
     internalClusterCidr: automationInternalCidr(e),
     size: (r.operationsAndAutomation.vcfAutomation.sizing ?? "medium").toLowerCase(),
   };

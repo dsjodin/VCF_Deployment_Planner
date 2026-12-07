@@ -10,6 +10,10 @@
  *
  * Stored on managementDomain.applianceIPs.vcfManagementServices: cidr and excludedAddresses (fields
  * the app already had), internalClusterCidr and automationInternalClusterCidr (new).
+ *
+ * VCF Automation IP range (workbook rows 126-128): 4 addresses for active nodes and 1 used when a
+ * node is recreated during rolling upgrades. VcfAutomationSpec.ipPool is a list of addresses.
+ * Stored on managementDomain.applianceIPs.vcfAutomation.ipRangeStart and ipRangeEnd (new).
  */
 
 export const INTERNAL_CIDRS = ["198.18.0.0/15", "240.0.0.0/15", "250.0.0.0/15"];
@@ -17,6 +21,7 @@ export const DEFAULT_VCFMS_INTERNAL_CIDR = "198.18.0.0/15";
 export const DEFAULT_AUTOMATION_INTERNAL_CIDR = "240.0.0.0/15";
 export const VCFMS_MIN_IPS = 12;
 export const VCFMS_RECOMMENDED_IPS = 30;
+export const AUTOMATION_MIN_IPS = 5;
 
 function ipToInt(ip) {
   const m = /^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$/.exec(ip || "");
@@ -38,6 +43,7 @@ export function parseCidr(cidr) {
   return { first, last: first + size - 1, size };
 }
 
+const intToIp = (n) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
 const overlaps = (a, b) => a.first <= b.last && b.first <= a.last;
 const contains = (outer, inner) => outer.first <= inner.first && inner.last <= outer.last;
 
@@ -70,6 +76,64 @@ export function vcfmsIpv4Pool(design, fallback) {
   if (v.excludedAddresses && v.excludedAddresses.length) pool.excludedAddresses = [...v.excludedAddresses];
   return pool;
 }
+
+const automationOf = (design) =>
+  (design.managementDomain &&
+    design.managementDomain.applianceIPs &&
+    design.managementDomain.applianceIPs.vcfAutomation) ||
+  {};
+
+/**
+ * The VCF Automation range as { first, last, size }, null when no range is set, or { error } when
+ * the addresses are not valid or the end comes before the start.
+ */
+export function automationRange(design) {
+  const a = automationOf(design);
+  if (!a.ipRangeStart && !a.ipRangeEnd) return null;
+  const first = ipToInt(a.ipRangeStart);
+  const last = ipToInt(a.ipRangeEnd);
+  if (first === null || last === null) return { error: "not a valid IPv4 address" };
+  if (last < first) return { error: "the end address comes before the start address" };
+  return { first, last, size: last - first + 1 };
+}
+
+/** VcfAutomationSpec.ipPool: every address in the designed range, or the export's old fallback. */
+export function automationIpPool(design, fallback) {
+  const r = automationRange(design);
+  if (!r || r.error) return fallback;
+  return Array.from({ length: Math.min(r.size, 256) }, (_, i) => intToIp(r.first + i));
+}
+
+/** Single IPs the design gives appliances (ipAddress and vip fields), with a label for messages. */
+function applianceAddresses(design) {
+  const out = [];
+  let key;
+  const walk = (node, label) => {
+    if (Array.isArray(node)) return node.forEach((n, i) => walk(n, `${label} ${i + 1}`));
+    if (!node || typeof node !== "object") return;
+    for (const field of ["ipAddress", "vip"]) {
+      const ip = ipToInt(node[field]);
+      if (ip !== null) out.push({ key, label: node.hostname || label, ip, text: node[field].trim() });
+    }
+    for (const [k, v] of Object.entries(node)) if (v && typeof v === "object") walk(v, `${label} ${k}`);
+  };
+  const ips = (design.managementDomain && design.managementDomain.applianceIPs) || {};
+  for (const [k, v] of Object.entries(ips)) {
+    key = k;
+    if (k !== "vcfManagementServices") walk(v, k);
+  }
+  return out;
+}
+
+const automationDeployed = (design) => {
+  const oa = design.managementDomain.operationsAndAutomation;
+  if (!oa) return false;
+  return (
+    oa.deploymentModel !== "exclude" &&
+    (oa.vcfOperations || {}).mode !== "exclude" &&
+    (oa.vcfAutomation || {}).mode !== "exclude"
+  );
+};
 
 /** Every subnet the design uses, with a label for messages. */
 function designSubnets(design) {
@@ -129,6 +193,62 @@ export function vcfServicesIssues(design) {
         "warning",
         `VCF Management Services IP range ${v.cidr} is not inside the management or appliance management subnet`,
       );
+  }
+
+  const vcfmsRange = parseCidr(v.cidr);
+  const appliances = applianceAddresses(design);
+  if (vcfmsRange) {
+    const hits = appliances.filter((x) => x.ip >= vcfmsRange.first && x.ip <= vcfmsRange.last);
+    if (hits.length)
+      push(
+        "vcfms-ip-range-conflict",
+        "error",
+        `VCF Management Services IP range ${v.cidr} contains appliance addresses: ${hits.map((h) => `${h.label} (${h.text})`).join(", ")}`,
+      );
+  }
+
+  if (automationDeployed(design)) {
+    const a = automationOf(design);
+    const r = automationRange(design);
+    const label = r && !r.error ? `${a.ipRangeStart.trim()}-${a.ipRangeEnd.trim()}` : "";
+    if (!r) {
+      push(
+        "automation-ip-range-missing",
+        "warning",
+        `No VCF Automation IP range: the bring-up JSON falls back to placeholder addresses (.50-.54) in the management subnet. Set a range of at least ${AUTOMATION_MIN_IPS} addresses (4 active nodes and 1 for rolling upgrades)`,
+      );
+    } else if (r.error) {
+      push("automation-ip-range-invalid", "error", `VCF Automation IP range: ${r.error}`);
+    } else {
+      if (r.size < AUTOMATION_MIN_IPS)
+        push(
+          "automation-ip-range-too-small",
+          "error",
+          `VCF Automation IP range ${label} gives ${r.size} addresses, minimum is ${AUTOMATION_MIN_IPS} (4 active nodes and 1 for rolling upgrades)`,
+        );
+      const nc = design.networkConfig || {};
+      const homes = [nc.management, nc.applianceManagement].filter(Boolean).map((s) => parseCidr(s.subnet));
+      if (homes.length && !homes.some((h) => h && contains(h, r)))
+        push(
+          "automation-ip-range-outside-network",
+          "warning",
+          `VCF Automation IP range ${label} is not inside the management or appliance management subnet`,
+        );
+      if (vcfmsRange && overlaps(vcfmsRange, r))
+        push(
+          "automation-ip-range-overlap-vcfms",
+          "error",
+          `VCF Automation IP range ${label} overlaps the VCF Management Services IP range ${v.cidr}`,
+        );
+      // VCF Automation's own node addresses may lie in its range, so they are not counted.
+      const hits = appliances.filter((x) => x.key !== "vcfAutomation" && x.ip >= r.first && x.ip <= r.last);
+      if (hits.length)
+        push(
+          "automation-ip-range-conflict",
+          "error",
+          `VCF Automation IP range ${label} contains appliance addresses: ${hits.map((h) => `${h.label} (${h.text})`).join(", ")}`,
+        );
+    }
   }
 
   const vsp = vcfmsInternalCidr(design);

@@ -6,6 +6,8 @@ import {
   VCFMS_MIN_IPS,
   VCFMS_RECOMMENDED_IPS,
   vcfmsPoolSize,
+  AUTOMATION_MIN_IPS,
+  automationRange,
 } from "../vcfx/vcfServices.js";
 import {
   z as _Component6,
@@ -1893,6 +1895,14 @@ function St({
     },
     [l, d],
   );
+  const setAutomation = (t, n) =>
+    d({
+      ...l,
+      vcfAutomation: {
+        ...(l == null ? undefined : l.vcfAutomation),
+        [t]: n.trim(),
+      },
+    });
   const Ce = L.useCallback(
     (t) => {
       const n = t
@@ -1946,7 +1956,7 @@ function St({
               <div>
                 <span className="font-medium text-blueprint-white">VCF Management Services (VCFMS)</span>
                 <span className="text-xs text-blueprint-text-dim ml-2">
-                  CIDR range — 12 IPs (/28) min, 30 (/27) scale-out; non-contiguous OK
+                  CIDR range — 12 IPs (/28) min, 30 (/27) scale-out; non-contiguous OK. VCF Automation range: 5 IPs
                 </span>
               </div>
               <span className="text-xs bg-blueprint-cyan/20 text-blueprint-cyan px-1.5 py-0.5 rounded-sm border border-blueprint-cyan/30">
@@ -2024,6 +2034,37 @@ function St({
                 {vcfmsPoolSize({ managementDomain: { applianceIPs: l } }) === null
                   ? `No range set: the bring-up JSON falls back to 10 addresses (.80-.89), below the minimum of ${VCFMS_MIN_IPS}.`
                   : `${vcfmsPoolSize({ managementDomain: { applianceIPs: l } })} addresses after exclusions (minimum ${VCFMS_MIN_IPS}, ${VCFMS_RECOMMENDED_IPS} for scale-out).`}
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">VCF Automation IP range start</label>
+                <input
+                  type="text"
+                  value={(l && l.vcfAutomation && l.vcfAutomation.ipRangeStart) || ""}
+                  onChange={(r) => setAutomation("ipRangeStart", r.target.value)}
+                  placeholder="10.0.100.96"
+                  data-testid="automation-range-start"
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">VCF Automation IP range end</label>
+                <input
+                  type="text"
+                  value={(l && l.vcfAutomation && l.vcfAutomation.ipRangeEnd) || ""}
+                  onChange={(r) => setAutomation("ipRangeEnd", r.target.value)}
+                  placeholder="10.0.100.100"
+                  data-testid="automation-range-end"
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div className="md:col-span-2 text-xs text-blueprint-text-dim" data-testid="automation-range-size">
+                {(() => {
+                  const r = automationRange({ managementDomain: { applianceIPs: l } });
+                  if (!r)
+                    return `No VCF Automation range set: the bring-up JSON falls back to placeholder addresses (.50-.54). The range needs ${AUTOMATION_MIN_IPS} addresses: 4 active nodes and 1 for rolling upgrades.`;
+                  if (r.error) return `VCF Automation range: ${r.error}.`;
+                  return `${r.size} addresses for VCF Automation (minimum ${AUTOMATION_MIN_IPS}: 4 active nodes and 1 for rolling upgrades).`;
+                })()}
               </div>
               <div>
                 <label className="block text-xs text-blueprint-text-dim mb-1">

@@ -51,7 +51,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 |---|---|---|---|---|
 | Tre management-nät: ESX, VM och VCF management | Deploy Management Domain 45–46, 105–119 | Management plus valfritt "Appliance Management" (blir `FLEET_MANAGEMENT` i exporten). VM management delar segment med ESX management | Delvis | Kod |
 | VCF Management Services IP Range (min 12, rek. 30 IP) | Deploy Management Domain 121–123 | Fälten för CIDR och undantagna adresser fanns, men exporten använde dem inte och skrev alltid .80–.89 (10 adresser, under minimum). Nu skrivs `vspClusterSpec.ipv4Pool` från fälten, med antal adresser i UI:t och validering (saknas, ogiltig, under 12, under 30, utanför management-nätet) | Åtgärdad | Kod + Playwright |
-| VCF Automation IP Range (4 aktiva + 1 vid rolling upgrade) | Deploy Management Domain 126–128 | Ingen separat range | Delvis | Kod |
+| VCF Automation IP Range (4 aktiva + 1 vid rolling upgrade) | Deploy Management Domain 126–128 | Start- och slutadress i VCF Management Services-panelen på Management-sidan. Exporten skriver alla adresser i intervallet till `vcfAutomationSpec.ipPool` (utan intervall: de gamla platshållarna .50–.54). Validering: saknas, ogiltigt, färre än 5 adresser, utanför management-nätet, överlapp med VCFMS-intervallet eller med appliance-adresser. VCFMS-intervallet kontrolleras nu också mot appliance-adresser | Åtgärdad | Kod + Playwright |
 | IPv6 och dual stack för management, vMotion och storage | Deploy Management Domain 49–51, 100–144, Deploy Workload Domain 84–124 | Ingen IPv6 alls | Saknas | Ej hittad |
 | IP-tilldelning för Host Overlay (IP Pool eller DHCP) | Deploy Management Domain 154 | Bara pool | Delvis | Kod |
 | Interna kluster-CIDR:er (198.18.0.0/15, 240.0.0.0/15, 250.0.0.0/15) | Deploy Management Domain 177, 190 | Valbara för VCF Management Services och VCF Automation på Management-sidan. Validering: samma CIDR för båda, eller överlapp med ett nät i designen | Åtgärdad | Kod + Playwright |
@@ -100,4 +100,4 @@ Kvar att göra för consolidated:
 - `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
 - Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
 - `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.
-- `src/vcfx/vcfServices.js`: VCF Management Services IP-range och interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).
+- `src/vcfx/vcfServices.js`: IP-intervallen för VCF Management Services och VCF Automation samt interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).
