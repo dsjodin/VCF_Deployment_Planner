@@ -1,5 +1,16 @@
 import { j as e } from "../vendor/reactflow.js";
 import {
+  DEFAULT_AUTOMATION_INTERNAL_CIDR,
+  DEFAULT_VCFMS_INTERNAL_CIDR,
+  INTERNAL_CIDRS,
+  VCFMS_MIN_IPS,
+  VCFMS_RECOMMENDED_IPS,
+  vcfmsPoolSize,
+  AUTOMATION_MIN_IPS,
+  automationRange,
+} from "../vcfx/vcfServices.js";
+import { VCENTER_STORAGE_SIZES, vcenterStorageGB, vcenterStorageSize } from "../vcfx/vcenter.js";
+import {
   z as _Component6,
   aj as tt,
   d as Ve,
@@ -1885,6 +1896,14 @@ function St({
     },
     [l, d],
   );
+  const setAutomation = (t, n) =>
+    d({
+      ...l,
+      vcfAutomation: {
+        ...(l == null ? undefined : l.vcfAutomation),
+        [t]: n.trim(),
+      },
+    });
   const Ce = L.useCallback(
     (t) => {
       const n = t
@@ -1938,7 +1957,7 @@ function St({
               <div>
                 <span className="font-medium text-blueprint-white">VCF Management Services (VCFMS)</span>
                 <span className="text-xs text-blueprint-text-dim ml-2">
-                  CIDR range — 12 IPs (/28) min, 30 (/27) scale-out; non-contiguous OK
+                  CIDR range — 12 IPs (/28) min, 30 (/27) scale-out; non-contiguous OK. VCF Automation range: 5 IPs
                 </span>
               </div>
               <span className="text-xs bg-blueprint-cyan/20 text-blueprint-cyan px-1.5 py-0.5 rounded-sm border border-blueprint-cyan/30">
@@ -2012,6 +2031,80 @@ function St({
                   className="bp-input w-full text-sm"
                 />
               </div>
+              <div className="md:col-span-2 text-xs text-blueprint-text-dim" data-testid="vcfms-pool-size">
+                {vcfmsPoolSize({ managementDomain: { applianceIPs: l } }) === null
+                  ? `No range set: the bring-up JSON falls back to 10 addresses (.80-.89), below the minimum of ${VCFMS_MIN_IPS}.`
+                  : `${vcfmsPoolSize({ managementDomain: { applianceIPs: l } })} addresses after exclusions (minimum ${VCFMS_MIN_IPS}, ${VCFMS_RECOMMENDED_IPS} for scale-out).`}
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">VCF Automation IP range start</label>
+                <input
+                  type="text"
+                  value={(l && l.vcfAutomation && l.vcfAutomation.ipRangeStart) || ""}
+                  onChange={(r) => setAutomation("ipRangeStart", r.target.value)}
+                  placeholder="10.0.100.96"
+                  data-testid="automation-range-start"
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">VCF Automation IP range end</label>
+                <input
+                  type="text"
+                  value={(l && l.vcfAutomation && l.vcfAutomation.ipRangeEnd) || ""}
+                  onChange={(r) => setAutomation("ipRangeEnd", r.target.value)}
+                  placeholder="10.0.100.100"
+                  data-testid="automation-range-end"
+                  className="bp-input w-full text-sm"
+                />
+              </div>
+              <div className="md:col-span-2 text-xs text-blueprint-text-dim" data-testid="automation-range-size">
+                {(() => {
+                  const r = automationRange({ managementDomain: { applianceIPs: l } });
+                  if (!r)
+                    return `No VCF Automation range set: the bring-up JSON falls back to placeholder addresses (.50-.54). The range needs ${AUTOMATION_MIN_IPS} addresses: 4 active nodes and 1 for rolling upgrades.`;
+                  if (r.error) return `VCF Automation range: ${r.error}.`;
+                  return `${r.size} addresses for VCF Automation (minimum ${AUTOMATION_MIN_IPS}: 4 active nodes and 1 for rolling upgrades).`;
+                })()}
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">
+                  Internal cluster CIDR (VCF Management Services)
+                </label>
+                <select
+                  value={(t == null ? undefined : t.internalClusterCidr) || DEFAULT_VCFMS_INTERNAL_CIDR}
+                  onChange={(r) => ce("internalClusterCidr", r.target.value)}
+                  data-testid="vcfms-internal-cidr"
+                  className="bp-input w-full text-sm"
+                >
+                  {INTERNAL_CIDRS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-blueprint-text-dim mb-1">
+                  Internal cluster CIDR (VCF Automation)
+                </label>
+                <select
+                  value={(t == null ? undefined : t.automationInternalClusterCidr) || DEFAULT_AUTOMATION_INTERNAL_CIDR}
+                  onChange={(r) => ce("automationInternalClusterCidr", r.target.value)}
+                  data-testid="automation-internal-cidr"
+                  className="bp-input w-full text-sm"
+                >
+                  {INTERNAL_CIDRS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="md:col-span-2 text-xs text-blueprint-text-dim">
+                The internal cluster CIDRs must not be used anywhere in the environment. Change them only when the
+                default overlaps a network you use.
+              </p>
             </div>
           )}
         </div>
@@ -2244,6 +2337,7 @@ function _Component8({ embedded: l } = {}) {
       i[G] = {
         ...M,
         formFactor: C,
+        ...(G === "vCenterServer" ? { storageSize: vcenterStorageSize(te) } : {}),
       };
     }
     return i;
@@ -2506,6 +2600,8 @@ function _Component8({ embedded: l } = {}) {
           }
         }
       }
+      if (s === "vCenterServer" && (a.formFactor || a.storageSize))
+        T[s] = { ...T[s], storageGB: vcenterStorageGB(T[s]) };
       const te = Z.getState().design;
       const C = te.managementVMRequirements;
       const Q = {
@@ -2528,7 +2624,13 @@ function _Component8({ embedded: l } = {}) {
       const ke = {
         sddcManager: y(T.sddcManager, C == null ? undefined : C.sddcManager, false),
         vSphereClusterServices: y(T.vSphereClusterServices, C == null ? undefined : C.vSphereClusterServices, true),
-        vCenterServer: y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
+        vCenterServer: T.vCenterServer
+          ? {
+              ...y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
+              formFactor: T.vCenterServer.formFactor || "medium",
+              storageSize: vcenterStorageSize(T.vCenterServer),
+            }
+          : y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
         nsxManagers: _
           ? {
               ...y(_, C == null ? undefined : C.nsxManagers, false),
@@ -2879,11 +2981,39 @@ function _Component8({ embedded: l } = {}) {
                                       </option>
                                     ))}
                                   </select>
+                                  {s === "vCenterServer" && (
+                                    <>
+                                      <label className="text-sm font-medium text-blueprint-text-secondary">
+                                        Storage Size:
+                                      </label>
+                                      <select
+                                        value={vcenterStorageSize(i)}
+                                        onChange={(y) =>
+                                          P(s, {
+                                            storageSize: y.target.value,
+                                          })
+                                        }
+                                        data-testid="vcenter-storage-size"
+                                        className="bp-input px-3 py-1.5 text-sm"
+                                      >
+                                        {VCENTER_STORAGE_SIZES.map((y) => (
+                                          <option value={y.id} key={y.id}>
+                                            {y.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </>
+                                  )}
                                   {a.formFactors && i.formFactor && (
                                     <span className="text-sm text-blueprint-text-dim">
                                       {(te = a.formFactors[i.formFactor]) == null ? undefined : te.vcpu} vCPU,{" "}
                                       {(C = a.formFactors[i.formFactor]) == null ? undefined : C.memoryGB} GB RAM,{" "}
-                                      {(Q = a.formFactors[i.formFactor]) == null ? undefined : Q.storageGB} GB Storage
+                                      {s === "vCenterServer"
+                                        ? vcenterStorageGB(i)
+                                        : (Q = a.formFactors[i.formFactor]) == null
+                                          ? undefined
+                                          : Q.storageGB}{" "}
+                                      GB Storage
                                     </span>
                                   )}
                                 </div>

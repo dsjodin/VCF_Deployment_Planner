@@ -767,6 +767,8 @@ function _Component10({
 }) {
   const o = T((a) => a.design.labMode);
   const l = T((a) => a.design.version);
+  const deploymentModel = T((a) => a.design.vcfmsDeploymentModel);
+  const minHosts = vcfx.mgmtMinHosts({ version: l, deploymentModel, labMode: o, domain: s });
   const x = I.useMemo(() => {
     const a = s.clusters;
     return {
@@ -905,11 +907,11 @@ function _Component10({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <_Component4
                       value={a.hostCount}
-                      min={o ? 2 : 4}
+                      min={minHosts.min}
                       max={64}
                       onChange={(r) => g(r, a.id)}
                       label="Host Count"
-                      hint={o ? "Minimum 2 hosts (Lab Mode override)" : "Minimum 4 hosts required"}
+                      hint={minHosts.hint}
                     />
                     <div>
                       <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
@@ -1061,6 +1063,25 @@ function _Component10({
                                 className="bp-input w-full"
                               />
                             </div>
+                            {(r.type === "vsan-osa" || r.type === "vsan-esa" || r.type === "nfs") && (
+                              <div>
+                                <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
+                                  Datastore Name
+                                </label>
+                                <input
+                                  type="text"
+                                  data-testid={`datastore-name-mgmt-${C}`}
+                                  value={r.datastoreName || ""}
+                                  onChange={(c) =>
+                                    N({
+                                      datastoreName: c.target.value,
+                                    })
+                                  }
+                                  placeholder={vcfx.datastorePlaceholder(s, C, r)}
+                                  className="bp-input w-full"
+                                />
+                              </div>
+                            )}
                             {(r.type === "vsan-osa" || r.type === "vsan-esa") && (
                               <div>
                                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
@@ -1119,7 +1140,7 @@ function _Component10({
                                         fcDatastoreName: c.target.value,
                                       })
                                     }
-                                    placeholder="vcf-fc-datastore-01"
+                                    placeholder={vcfx.datastorePlaceholder(s, C, r)}
                                     className="bp-input w-full"
                                   />
                                 </div>
@@ -1616,9 +1637,9 @@ function _Component10({
               C.type === "nfs"
                 ? C.nfsServer
                   ? ` — ${O ? O + ", " : ""}${C.nfsVersion || "v3"} ${C.nfsServer}${C.nfsExportPath || ""}`
-                  : ` — ${O ? O + ", " : ""}${C.nfsVersion || "v3"}`
+                  : ` — ${O ? O + ", " : ""}${C.nfsVersion || "v3"}${C.datastoreName ? ", " + C.datastoreName : ""}`
                 : C.type === "vsan-osa" || C.type === "vsan-esa"
-                  ? ` — ${O ? O + ", " : ""}FTT=${C.ftt}`
+                  ? ` — ${O ? O + ", " : ""}FTT=${C.ftt}${C.datastoreName ? ", " + C.datastoreName : ""}`
                   : C.type === "fc-vmfs"
                     ? ` — ${O ? O + (C.fcDatastoreName ? ", " : "") : ""}${C.fcDatastoreName || ""}`
                     : O
@@ -3949,6 +3970,25 @@ function _Component11({
                                       className="bp-input w-full"
                                     />
                                   </div>
+                                  {(t.type === "vsan-osa" || t.type === "vsan-esa" || t.type === "nfs") && (
+                                    <div>
+                                      <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
+                                        Datastore Name
+                                      </label>
+                                      <input
+                                        type="text"
+                                        data-testid={`datastore-name-wld-${c.id}-${c.clusters.indexOf(i)}`}
+                                        value={t.datastoreName || ""}
+                                        onChange={(v) =>
+                                          w({
+                                            datastoreName: v.target.value,
+                                          })
+                                        }
+                                        placeholder={vcfx.datastorePlaceholder(c, c.clusters.indexOf(i), t)}
+                                        className="bp-input w-full"
+                                      />
+                                    </div>
+                                  )}
                                   {(t.type === "vsan-osa" || t.type === "vsan-esa") && (
                                     <div>
                                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
@@ -4007,7 +4047,7 @@ function _Component11({
                                               fcDatastoreName: v.target.value,
                                             })
                                           }
-                                          placeholder="vcf-fc-datastore-01"
+                                          placeholder={vcfx.datastorePlaceholder(c, c.clusters.indexOf(i), t)}
                                           className="bp-input w-full"
                                         />
                                       </div>
@@ -4542,9 +4582,9 @@ function _Component11({
               E.type === "nfs"
                 ? E.nfsServer
                   ? ` — ${n ? n + ", " : ""}${E.nfsVersion || "v3"} ${E.nfsServer}${E.nfsExportPath || ""}`
-                  : ` — ${n ? n + ", " : ""}${E.nfsVersion || "v3"}`
+                  : ` — ${n ? n + ", " : ""}${E.nfsVersion || "v3"}${E.datastoreName ? ", " + E.datastoreName : ""}`
                 : E.type === "vsan-osa" || E.type === "vsan-esa"
-                  ? ` — ${n ? n + ", " : ""}FTT=${E.ftt}`
+                  ? ` — ${n ? n + ", " : ""}FTT=${E.ftt}${E.datastoreName ? ", " + E.datastoreName : ""}`
                   : E.type === "fc-vmfs"
                     ? ` — ${n ? n + (E.fcDatastoreName ? ", " : "") : ""}${E.fcDatastoreName || ""}`
                     : n

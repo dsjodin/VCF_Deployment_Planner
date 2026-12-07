@@ -7,6 +7,11 @@
  * Reference: Broadcom "VCF 9.1.1/9.1.2 Planning and Preparation Workbook" (sheet + row in comments).
  */
 
+import { vdsIssues } from "./vds.js";
+import { wldAsDesign, wldPrefix } from "./wldExport.js";
+import { datastoreName, defaultDatastoreName, datastoreNameIssues } from "./datastore.js";
+import { vcfServicesIssues } from "./vcfServices.js";
+
 // ---------- storage helpers ----------------------------------------------------------------
 
 // A cluster's storage overrides the domain default (same rule as the app's clusterStorage chunk).
@@ -324,7 +329,7 @@ function bringupDatastoreSpec(storage, prefix, design, fallback) {
     .filter(Boolean);
   return {
     nfsDatastoreSpec: {
-      datastoreName: storage.datastoreName || `${prefix}-cl01-ds-nfs01`,
+      datastoreName: datastoreName(storage, `${prefix}-cl01`),
       nasVolume: {
         serverName: servers,
         path: storage.nfsExportPath || "",
@@ -335,33 +340,28 @@ function bringupDatastoreSpec(storage, prefix, design, fallback) {
   };
 }
 
-function bringupNetworkSpecs(design, specs, buildSpec, pgPrefix) {
-  const storage = firstClusterStorage(design.managementDomain);
-  if (storage.type !== "nfs") return specs;
-  const out = specs.filter((s) => s.networkType !== "VSAN");
-  const seg = design.networkConfig && design.networkConfig.nfs;
-  if (seg)
-    out.push(
-      buildSpec({
-        networkType: "NFS",
-        segment: seg,
-        portGroupKey: seg.portGroupName || `${pgPrefix}-nfs`,
-        includeRanges: true,
-      }),
-    );
-  return out;
-}
+// ---------- management domain minimum host count -------------------------------------------
 
-function bringupDvsSpecs(design, dvs) {
-  const storage = firstClusterStorage(design.managementDomain);
-  if (storage.type !== "nfs" || !Array.isArray(dvs) || !dvs.length) return dvs;
-  const seg = design.networkConfig && design.networkConfig.nfs;
-  const first = { ...dvs[0], networks: dvs[0].networks.filter((n) => n !== "VSAN") };
-  if (seg) {
-    first.networks.push("NFS");
-    first.mtu = Math.max(first.mtu || 0, Math.trunc(seg.mtu || 1500));
+// VCF 9.1 with the simple deployment model (single-node VCF Management Services) allows a smaller
+// management domain: 2 hosts on NFS or FC, 3 on vSAN. HA and VCF 9.0 need 4. Lab Mode allows 2.
+// Workbook: Prerequisite Checklist row 8. The validation rule sddc-min-mgmt-hosts, the host count
+// field on the Domains page and the wizard check HC-07 all use this.
+function mgmtMinHosts({ version, deploymentModel, labMode, domain }) {
+  const is91 = String(version || "").startsWith("9.1");
+  const type = clusterStorage(domain, clustersOf(domain)[0]).type;
+  const vsan = type === "vsan-osa" || type === "vsan-esa";
+  if (labMode) return { min: 2, hint: "Minimum 2 hosts (Lab Mode override)" };
+  if (is91 && deploymentModel === "simple") {
+    return vsan
+      ? { min: 3, hint: "Minimum 3 hosts with vSAN (VCF 9.1 simple deployment model)" }
+      : { min: 2, hint: "Minimum 2 hosts with NFS or FC (VCF 9.1 simple deployment model)" };
   }
-  return [first, ...dvs.slice(1)];
+  return {
+    min: 4,
+    hint: is91
+      ? "Minimum 4 hosts. The simple deployment model allows 2 (NFS/FC) or 3 (vSAN)"
+      : "Minimum 4 hosts required",
+  };
 }
 
 // ---------- consolidated architecture ------------------------------------------------------
@@ -510,9 +510,44 @@ function vksDomains(view) {
   return [{ ...m, id: "management", name: "Consolidated Domain (Management + Workload)" }, ...wlds];
 }
 
-/** "Capacity left for workloads" card on the Sizing page for consolidated designs. */
-function consolidatedCapacityCard({ jsx: e, sizing }) {
-  if (!sizing || !isConsolidated(activeView())) return null;
+/*
+ * Capacity model for the consolidated card, after the workbook tab Management Domain Sizing:
+ * CPU and RAM on N-1 hosts, with CPU and memory oversubscription for the management VMs
+ * (sizing_cpu_oversubscription and sizing_ram_oversubscription, 1:1 in the workbook example; its
+ * guidance calls 2:1 enough for most management domains). Storage: the app's usable capacity
+ * already takes off the vSAN protection policy and slack (30 % ESA, 25 % OSA), which stands for the
+ * workbook's host rebuild and operations reserve. The demand adds swap files (the VMs' RAM, rows
+ * R16-R17) and the estimated growth (sizing_estimated_growth, 10 %), as the workbook does.
+ * Stored on managementDomain.consolidatedCapacity.
+ */
+const CAPACITY_DEFAULTS = { mgmtCpuRatio: 1, mgmtRamRatio: 1, workloadCpuRatio: 4, storageGrowthPct: 10 };
+const CAPACITY_LIMITS = {
+  mgmtCpuRatio: [1, 10],
+  mgmtRamRatio: [1, 4],
+  workloadCpuRatio: [1, 20],
+  storageGrowthPct: [0, 100],
+};
+
+function capacitySettings(domain) {
+  const c = (domain && domain.consolidatedCapacity) || {};
+  const out = {};
+  for (const [k, d] of Object.entries(CAPACITY_DEFAULTS)) {
+    const v = Number(c[k]);
+    const [lo, hi] = CAPACITY_LIMITS[k];
+    out[k] = Number.isFinite(v) && c[k] !== "" && c[k] !== undefined ? Math.min(hi, Math.max(lo, v)) : d;
+  }
+  return out;
+}
+
+function setCapacity(key, value) {
+  const v = activeView();
+  const cur = (v && v.managementDomain && v.managementDomain.consolidatedCapacity) || {};
+  api.store.getState().updateActiveInstanceManagementDomain({ consolidatedCapacity: { ...cur, [key]: value } });
+}
+
+/** Workload capacity left in a consolidated management domain, from the sizing result. */
+function consolidatedCapacity(sizing, domain) {
+  const set = capacitySettings(domain);
   const m = sizing.managementDomain || {};
   const hosts = m.totalHosts || 0;
   const keep = hosts > 1 ? (hosts - 1) / hosts : 0; // N+1: survive one host failure
@@ -526,9 +561,33 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
     }),
     { vcpu: 0, ramGB: 0, storageGB: 0 },
   );
-  const freeCores = Math.floor(cores - demand.vcpu);
-  const freeRam = Math.floor(ram - demand.ramGB);
-  const freeTB = (m.totalStorageTB || 0) - demand.storageGB / 1024;
+  const mgmtCores = demand.vcpu / set.mgmtCpuRatio;
+  const mgmtRam = demand.ramGB / set.mgmtRamRatio;
+  const freeCores = Math.floor(cores - mgmtCores);
+  return {
+    set,
+    hosts,
+    cores,
+    ram,
+    demand,
+    mgmtCores,
+    mgmtRam,
+    freeCores,
+    workloadVcpu: Math.max(0, freeCores * set.workloadCpuRatio),
+    freeRam: Math.floor(ram - mgmtRam),
+    // VM disks plus swap files (RAM), plus estimated growth.
+    storageDemandTB: ((demand.storageGB + demand.ramGB) * (1 + set.storageGrowthPct / 100)) / 1024,
+    freeTB: (m.totalStorageTB || 0) - ((demand.storageGB + demand.ramGB) * (1 + set.storageGrowthPct / 100)) / 1024,
+    totalTB: m.totalStorageTB || 0,
+  };
+}
+
+/** "Capacity left for workloads" card on the Sizing page for consolidated designs. */
+function consolidatedCapacityCard({ jsx: e, sizing }) {
+  const view = activeView();
+  if (!sizing || !isConsolidated(view)) return null;
+  const c = consolidatedCapacity(sizing, view.managementDomain);
+  const stored = (view.managementDomain && view.managementDomain.consolidatedCapacity) || {};
   const tone = (free, total) =>
     free <= 0 ? "text-red-400" : free < total * 0.2 ? "text-blueprint-amber" : "text-blueprint-white";
   const stat = (label, value, sub, cls) =>
@@ -544,6 +603,34 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
       },
       label,
     );
+  const field = (key, label, suffix) =>
+    e.jsxs(
+      "label",
+      {
+        className: "block text-xs text-blueprint-text-secondary",
+        children: [
+          label,
+          e.jsxs("span", {
+            className: "flex items-center gap-1 mt-1",
+            children: [
+              e.jsx("input", {
+                type: "number",
+                min: CAPACITY_LIMITS[key][0],
+                max: CAPACITY_LIMITS[key][1],
+                step: key === "storageGrowthPct" ? 5 : 0.5,
+                value: stored[key] ?? CAPACITY_DEFAULTS[key],
+                onChange: (ev) => setCapacity(key, ev.target.value === "" ? "" : Number(ev.target.value)),
+                "data-testid": `capacity-${key}`,
+                className: "bp-input w-20 text-sm",
+              }),
+              e.jsx("span", { className: "text-blueprint-text-dim", children: suffix }),
+            ],
+          }),
+        ],
+      },
+      key,
+    );
+  const s = c.set;
   return e.jsxs("div", {
     className: "bp-card p-6 mb-6",
     "data-testid": "consolidated-capacity",
@@ -554,36 +641,50 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
       }),
       e.jsx("p", {
         className: "text-sm text-blueprint-text-dim mb-4",
-        children: `Management domain after N+1 (${hosts > 1 ? `${hosts - 1} of ${hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances reserved 1:1 (${demand.vcpu} vCPU, ${demand.ramGB} GB RAM, ${(demand.storageGB / 1024).toFixed(1)} TB).`,
+        children: `Management domain after N+1 (${c.hosts > 1 ? `${c.hosts - 1} of ${c.hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances (${c.demand.vcpu} vCPU at ${s.mgmtCpuRatio}:1 = ${Math.ceil(c.mgmtCores)} cores, ${c.demand.ramGB} GB RAM at ${s.mgmtRamRatio}:1, ${c.storageDemandTB.toFixed(1)} TB storage with swap files and ${s.storageGrowthPct} % growth).`,
+      }),
+      e.jsx("div", {
+        className: "flex flex-wrap gap-6 mb-4",
+        children: [
+          field("mgmtCpuRatio", "Management CPU oversubscription", ": 1"),
+          field("mgmtRamRatio", "Management memory oversubscription", ": 1"),
+          field("workloadCpuRatio", "Workload vCPU per core", ": 1"),
+          field("storageGrowthPct", "Storage growth", "%"),
+        ],
       }),
       e.jsx("div", {
         className: "grid grid-cols-1 md:grid-cols-4 gap-4",
         children: [
           stat(
             "Physical cores",
-            freeCores.toLocaleString(),
-            `of ${Math.floor(cores)} after N+1`,
-            tone(freeCores, cores),
+            c.freeCores.toLocaleString(),
+            `of ${Math.floor(c.cores)} after N+1`,
+            tone(c.freeCores, c.cores),
           ),
           stat(
-            "Workload vCPU at 4:1",
-            Math.max(0, freeCores * 4).toLocaleString(),
+            `Workload vCPU at ${s.workloadCpuRatio}:1`,
+            c.workloadVcpu.toLocaleString(),
             "planning ratio, adjust to your policy",
-            tone(freeCores, cores),
+            tone(c.freeCores, c.cores),
           ),
           stat(
             "RAM",
-            `${freeRam.toLocaleString()} GB`,
-            `of ${Math.floor(ram).toLocaleString()} GB after N+1`,
-            tone(freeRam, ram),
+            `${c.freeRam.toLocaleString()} GB`,
+            `of ${Math.floor(c.ram).toLocaleString()} GB after N+1`,
+            tone(c.freeRam, c.ram),
           ),
           stat(
             "Storage",
-            `${freeTB.toFixed(1)} TB`,
-            "usable, after management VMs",
-            tone(freeTB, m.totalStorageTB || 0),
+            `${c.freeTB.toFixed(1)} TB`,
+            "usable (after vSAN policy and slack), after management VMs",
+            tone(c.freeTB, c.totalTB),
           ),
         ],
+      }),
+      e.jsx("p", {
+        className: "text-xs text-blueprint-text-dim mt-3",
+        children:
+          "Management oversubscription defaults to 1:1, as in the workbook tab Management Domain Sizing. Its guidance calls 2:1 enough for most management domains: monitor and add hosts if management performance suffers. Usable storage already excludes the vSAN protection policy and slack (the workbook's rebuild and operations reserve).",
       }),
     ],
   });
@@ -642,6 +743,7 @@ const api = {
   store: null, // the design store, set in main.jsx
   activeView,
   isConsolidated,
+  mgmtMinHosts,
   isConsolidatedDomain,
   setArchitecture,
   mgmtTitle,
@@ -650,8 +752,26 @@ const api = {
   consolidatedWldNotice,
   vksDomains,
   consolidatedCapacityCard,
+  consolidatedCapacity,
   consolidatedDecisions,
-  validationIssues: (t) => [...storageNetworkIssues(t), ...consolidatedIssues(t)],
+  validationIssues: (t) => [
+    ...storageNetworkIssues(t),
+    ...consolidatedIssues(t),
+    ...vdsIssues(t),
+    ...((t && t.workloadDomains) || []).flatMap((w) => (w.vdsLayout ? vdsIssues(wldAsDesign(w), { wld: w }) : [])),
+    ...vcfServicesIssues(t),
+    ...datastoreNameIssues(t, {
+      mgmtPrefix: (d) => wldPrefix({ clusters: d.managementDomain.clusters, name: d.name || "sddc-m01" }),
+      wldPrefix,
+    }),
+  ],
+  datastoreName,
+  defaultDatastoreName,
+  /** Placeholder for the datastore name field: the name the exports write when it is left empty. */
+  datastorePlaceholder: (dom, ci, storage) => {
+    const d = defaultDatastoreName(storage, `${wldPrefix(dom || {})}-cl${String(ci + 1).padStart(2, "0")}`);
+    return d ? `Auto: ${d}` : "";
+  },
   clusterStorage,
   principalNfs,
   usesNfs,
@@ -661,8 +781,6 @@ const api = {
   nfsCard,
   storageNetworkIssues,
   bringupDatastoreSpec,
-  bringupNetworkSpecs,
-  bringupDvsSpecs,
   excelExtraSegments,
 };
 export const vcfx = api;

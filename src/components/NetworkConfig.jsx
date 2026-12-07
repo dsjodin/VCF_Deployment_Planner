@@ -1,4 +1,5 @@
 import { vcfx } from "../vcfx/runtime.js";
+import VdsConfig from "./VdsConfig.jsx";
 import { j as e } from "../vendor/reactflow.js";
 import { L, f as U, h as G, a as b, b as X } from "../main.jsx";
 import {
@@ -414,6 +415,7 @@ function Ce() {
           )}
         </div>
       </div>
+      <VdsConfig design={a} />
       <div className="bp-card p-6 mb-6">
         <div className="flex justify-between items-center mb-4">
           <div>

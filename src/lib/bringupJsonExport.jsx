@@ -1,11 +1,12 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { vcenterStorageSize } from "../vcfx/vcenter.js";
+import { automationInternalCidr, automationIpPool, vcfmsInternalCidr, vcfmsIpv4Pool } from "../vcfx/vcfServices.js";
+import { bringupDvsSpecs as vdsDvsSpecs, bringupNetworkSpecs as vdsNetworkSpecs } from "../vcfx/vds.js";
 import { aF as x, b as I, k as D } from "../main.jsx";
 import { g as O } from "./clusterStorage.jsx";
 import "../vendor/reactflow.js";
 import "../vendor/icons.js";
 import "../vendor/cjs-helpers.js";
-const R = "198.18.0.0/15";
-const L = "240.0.0.0/15";
 const _ = "<--ENTER-ESX-THUMBPRINT-HERE-->";
 const F = "<--ENTER-ESX-PASSWORD-HERE-->";
 const V = {
@@ -83,6 +84,13 @@ function U(e) {
   }
   return n;
 }
+// SddcVcenterSpec.vmSize from the management vCenter form factor on the Management page. Sizing
+// counts medium when none is chosen, so the export does the same (it used to write small).
+const VCENTER_VM_SIZES = { tiny: "tiny", small: "small", medium: "medium", large: "large", "extra-large": "xlarge" };
+function vcenterVmSize(e) {
+  const vc = e.managementVMRequirements && e.managementVMRequirements.vCenterServer;
+  return (vc && VCENTER_VM_SIZES[vc.formFactor]) || "medium";
+}
 function G(e, n, t) {
   var i;
   var p;
@@ -90,16 +98,19 @@ function G(e, n, t) {
     (p = (i = e.managementDomain.applianceIPs) == null ? undefined : i.vCenterServer) == null ? undefined : p.hostname;
   return {
     vcenterHostname: u(r, `${n}-vc01`, t),
-    vmSize: "small",
+    vmSize: vcenterVmSize(e),
     useExistingDeployment: false,
     ssoDomain: "vsphere.local",
-    storageSize: "lstorage",
+    // Left out for the default disk, as the API does.
+    ...(vcenterStorageSize(e.managementVMRequirements && e.managementVMRequirements.vCenterServer) === "default"
+      ? {}
+      : { storageSize: vcenterStorageSize(e.managementVMRequirements && e.managementVMRequirements.vCenterServer) }),
   };
 }
 function J(e, n) {
   const t = e.type === "vsan-esa";
   const o = {
-    datastoreName: `${n}-cl01-ds-vsan01`,
+    datastoreName: vcfx.datastoreName(e, `${n}-cl01`),
     esaConfig: {
       enabled: t,
     },
@@ -253,8 +264,8 @@ function Y(e, n, t, o) {
     nodePrefix: i,
     platformFqdn: o,
     useExistingDeployment: false,
-    ipPool: l,
-    internalClusterCidr: L,
+    ipPool: automationIpPool(e, l),
+    internalClusterCidr: automationInternalCidr(e),
     size: (r.operationsAndAutomation.vcfAutomation.sizing ?? "medium").toLowerCase(),
   };
 }
@@ -271,19 +282,26 @@ function Z(e, n, t, o, r) {
     instanceFqdn: r,
     fleetFqdn: l,
     size: p,
-    internalClusterCidrIpv4: R,
-    ipv4Pool: {
+    internalClusterCidrIpv4: vcfmsInternalCidr(e),
+    ipv4Pool: vcfmsIpv4Pool(e, {
       ipRange: {
         startIpAddress: $(e.networkConfig.management.subnet, 80),
         endIpAddress: $(e.networkConfig.management.subnet, 89),
       },
-    },
+    }),
   };
 }
 function Q(e, n, t) {
   const o = e.managementDomain.clusters[0];
   const r = (o == null ? undefined : o.hosts) ?? [];
-  const s = Math.max((o == null ? undefined : o.hostCount) ?? r.length ?? 4, 4);
+  // At least the minimum the design allows (2 or 3 with the 9.1 simple model, otherwise 4).
+  const min = vcfx.mgmtMinHosts({
+    version: e.version,
+    deploymentModel: e.vcfmsDeploymentModel,
+    labMode: e.labMode,
+    domain: e.managementDomain,
+  }).min;
+  const s = Math.max((o == null ? undefined : o.hostCount) ?? r.length ?? 4, min);
   const i = [];
   for (let p = 0; p < s; p++) {
     const l = r[p];
@@ -326,91 +344,6 @@ function b({ networkType: e, segment: n, portGroupKey: t, includeRanges: o }) {
 }
 function k(e) {
   return I(e.version) && !!e.networkConfig.applianceManagement;
-}
-function ee(e, n) {
-  const t = e.networkConfig;
-  const o = `${n}-cl01-vds01-pg`;
-  const r = [
-    b({
-      networkType: "VM_MANAGEMENT",
-      segment: t.management,
-      portGroupKey: `${o}-vm-mgmt`,
-      includeRanges: false,
-    }),
-    b({
-      networkType: "MANAGEMENT",
-      segment: t.management,
-      portGroupKey: `${o}-mgmt`,
-      includeRanges: false,
-    }),
-    b({
-      networkType: "VMOTION",
-      segment: t.vmotion,
-      portGroupKey: `${o}-vmotion`,
-      includeRanges: true,
-    }),
-    b({
-      networkType: "VSAN",
-      segment: t.vsan,
-      portGroupKey: `${o}-vsan`,
-      includeRanges: true,
-    }),
-  ];
-  if (k(e) && t.applianceManagement) {
-    r.push(
-      b({
-        networkType: "FLEET_MANAGEMENT",
-        segment: t.applianceManagement,
-        portGroupKey: `${o}-fleet-mgmt`,
-        includeRanges: false,
-      }),
-    );
-  }
-  return r;
-}
-function ne(e, n) {
-  var l;
-  const t = e.managementDomain.clusters[0];
-  const o = Math.max(((l = t == null ? undefined : t.hostSpec) == null ? undefined : l.nicCount) ?? 2, 2);
-  const r = Math.min(o, 2);
-  const s = Array.from(
-    {
-      length: r,
-    },
-    (c, m) => ({
-      id: `vmnic${m}`,
-      uplink: C[m],
-    }),
-  );
-  const i = ["MANAGEMENT", "VMOTION", "VSAN", "VM_MANAGEMENT"];
-  if (k(e)) {
-    i.push("FLEET_MANAGEMENT");
-  }
-  const p = Math.max(e.networkConfig.vmotion.mtu ?? 9000, e.networkConfig.vsan.mtu ?? 9000, 9000);
-  return [
-    {
-      dvsName: `${n}-cl01-vds01`,
-      networks: i,
-      mtu: p,
-      vmnicsToUplinks: s,
-      nsxtSwitchConfig: {
-        transportZones: [
-          {
-            name: `overlay-tz-${n}-nsx01`,
-            transportType: "OVERLAY",
-          },
-        ],
-        hostSwitchOperationalMode: "ENS_INTERRUPT",
-      },
-      nsxTeamings: [
-        {
-          policy: "LOADBALANCE_SRCID",
-          standByUplinks: [],
-          activeUplinks: [...C],
-        },
-      ],
-    },
-  ];
 }
 function te(e) {
   var d;
@@ -487,8 +420,8 @@ function te(e) {
   a.saltRaasSpec = {};
   a.fleetDepotSpec = {};
   a.hostSpecs = Q(e, t, o);
-  a.networkSpecs = vcfx.bringupNetworkSpecs(e, ee(e, t), b, `${t}-cl01-vds01-pg`);
-  a.dvsSpecs = vcfx.bringupDvsSpecs(e, ne(e, t));
+  a.networkSpecs = vdsNetworkSpecs(e, t, b, { fleet: k(e) });
+  a.dvsSpecs = vdsDvsSpecs(e, t, { fleet: k(e) });
   a.sddcManagerSpec = {
     hostname: u(
       (y = (N = n.applianceIPs) == null ? undefined : N.sddcManager) == null ? undefined : y.hostname,
@@ -518,4 +451,4 @@ function pe(e) {
     throw new Error(`Bringup JSON export failed: ${i}`);
   }
 }
-export { pe as downloadBringupJson, te as generateBringupJson, oe as generateBringupJsonString };
+export { z as bringupPrefix, pe as downloadBringupJson, te as generateBringupJson, oe as generateBringupJsonString };

@@ -1,4 +1,6 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { wldPrefix } from "../vcfx/wldExport.js";
+import VdsConfig from "./VdsConfig.jsx";
 import { j as e } from "../vendor/reactflow.js";
 import {
   r as L,
@@ -336,6 +338,27 @@ function xe() {
             )}
           </div>
         </div>
+        {o && (
+          <div className="bp-card p-6 mb-6" data-testid="wld-network-pool">
+            <h2 className="bp-section-title mb-1">Network Pool</h2>
+            <p className="text-sm text-blueprint-text-dim mb-3">
+              SDDC Manager network pool for this domain's hosts (vMotion and vSAN or NFS above). Written to the workload
+              domain JSON.
+            </p>
+            <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Network pool name</label>
+            <input
+              type="text"
+              value={o.networkPoolName ?? ""}
+              placeholder={`${wldPrefix(o, m.indexOf(o))}-np01`}
+              onChange={(t) =>
+                vcfx.store.getState().updateWorkloadDomain(o.id, { networkPoolName: t.target.value || undefined })
+              }
+              data-testid="wld-network-pool-name"
+              className="bp-input w-full max-w-md text-sm"
+            />
+          </div>
+        )}
+        {o && <VdsConfig design={n} wld={o} wldIndex={m.indexOf(o)} />}
         <div className="bp-card p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
             <div>
