@@ -31,11 +31,37 @@ These features were not in the original capture, so they show "Feature unavailab
 Help, Disaster Recovery, Migration Planner, Workload Mobility, External Comparison, the Pricing/Refund pages, and the **Document Pack** (ZIP) export.
 The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and JSON exports all work.
 
-## Rebuilding
+## Source code
+
+This is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`. Rename them when you work in a file, not all at once.
+
+| Path | Contents |
+|---|---|
+| `src/main.jsx` | Entry: app shell, router (hash routing), design store, validation, wizard |
+| `src/components/` | Pages and dialogs, one file per original lazy chunk (`DomainEditor.jsx`, `NetworkConfig.jsx`, ...) |
+| `src/lib/` | Exports and generators without their own page (`bringupJsonExport.jsx`, `excelExport.jsx`, ...) |
+| `src/vcfx/runtime.js` | Features added in this fork (NFS network, consolidated mode), called as `vcfx.<name>` |
+| `src/vendor/` | Third-party libraries (React and React Flow, xlsx, docx, icons), still minified bundles |
+| `src/styles/`, `src/assets/`, `src/index.html` | CSS, logo and the HTML template |
+
+Large files: `components/ArchitectureVisualizer.jsx` has the elkjs graph layout library bundled in, and `main.jsx` has react-router and zustand bundled in. Replacing those and `src/vendor/` with npm packages is the next step to shrink the code you have to read.
+
+## Building and testing
 
 ```sh
 npm install
-npm run build      # source/www  ->  dist/VCFDesigner.html
+npm run build      # src/  ->  dist/VCFDesigner.html
+npm test           # opens the built file from disk and visits every page (needs Playwright with Chromium)
+npm run format     # Prettier on src/, tools/ and tests/
 ```
 
-`tools/build-offline.mjs` uses esbuild to re-bundle the build. It applies a few exact-match patches and fails loudly if a newer capture no longer matches them.
+`tools/build.mjs` bundles `src/` with esbuild into one classic inline script and inlines the CSS and logo, so the result works from `file://`.
+
+When the code moved from the minified build to `src/`, the new build was compared with the previous one: identical text on 17 pages in two designs, and identical bring-up JSON, Excel, Word (HLD, LLD, Executive Brief, Runbook) and draw.io exports.
+
+## Features added in this fork
+
+- **NFS storage network**: configurable on the Network and WLD Network pages (VLAN, subnet, gateway, IP range, MTU, portgroup, bind to vmknic), validated, and written to the VCF Installer bring-up JSON (`nfsDatastoreSpec`, `NFS` network) and the Excel export.
+- **Consolidated architecture**: a Standard/Consolidated switch on the Domains page. In consolidated mode the management domain is shown as "Consolidated Domain (Management + Workload)", workload domains are blocked, Supervisor can run on management clusters, and Sizing shows the capacity left for workloads.
+
+`docs/workbook-gap-analysis.md` compares the app with Broadcom's VCF 9.1 Planning and Preparation Workbook and lists what is still missing.
