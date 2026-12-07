@@ -15,6 +15,7 @@ import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chunkPatches } from './patches/index.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const www = join(repo, 'source', 'www');
@@ -60,6 +61,11 @@ const entryPatches = [
   },
 ];
 
+// Feature patches (tools/patches/*.mjs) are keyed by chunk name without the Vite hash, so
+// "NetworkConfig" matches NetworkConfig-DjKuyvaa.js. Every patch must apply exactly once.
+const chunkNameOf = (file) => file.replace(/-[\w-]{8}\.js$/, '');
+const appliedPatches = new Set();
+
 // Chunks referenced by the app but absent from the HAR capture.
 const stubChunk = (name) =>
   `import {j as jsx} from "./${vendorReactflow}";
@@ -96,6 +102,11 @@ const offlinePlugin = {
       if (file === entryName) {
         for (const p of entryPatches) code = patch(code, file, p.find, p.replace, p.why);
       }
+      for (const p of chunkPatches) {
+        if (p.chunk !== chunkNameOf(file)) continue;
+        code = patch(code, file, p.find, p.replace, p.why);
+        appliedPatches.add(p);
+      }
       // "Back to dashboard" links in the captured stub chunks.
       if (code.includes('Feature unavailable in this capture')) {
         code = patch(code, file, 'href:"/"', 'href:"#/"', 'stub back link');
@@ -123,6 +134,12 @@ const result = await build({
 });
 let js = result.outputFiles[0].text;
 
+const unapplied = chunkPatches.filter((p) => !appliedPatches.has(p));
+if (unapplied.length) {
+  throw new Error(`Patches whose chunk was not found:\n${unapplied.map((p) => `  ${p.chunk}: ${p.why}`).join('\n')}`);
+}
+console.log(`Applied ${appliedPatches.size} feature patches`);
+
 // Keep the inline script from being closed or comment-escaped early by the HTML parser.
 js = js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--');
 
@@ -140,6 +157,9 @@ const linkShim = `<script>
       });
     </script>`;
 
+// Readable helpers that the feature patches call (window.vcfx); must run before the bundle.
+const runtime = (await readFile(join(repo, 'tools', 'patches', 'runtime.js'), 'utf8')).replace(/<\/(script)/gi, '<\\/$1');
+
 let html = indexHtml
   .replace(/\s*<script type="module"[^>]*><\/script>/, '')
   .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
@@ -148,7 +168,7 @@ let html = indexHtml
   .replace('href="/logo.svg"', `href="${logo}"`);
 // Use function replacers so "$" sequences in the bundle are not treated as replacement patterns.
 html = html.replace('</head>', () => `    ${linkShim}\n    <style>\n${css}</style>\n  </head>`);
-html = html.replace('</body>', () => `<script>\n${js}</script>\n</body>`);
+html = html.replace('</body>', () => `<script>\n${runtime}</script>\n<script>\n${js}</script>\n</body>`);
 
 await mkdir(dirname(outFile), { recursive: true });
 await writeFile(outFile, html);
