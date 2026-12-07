@@ -8,6 +8,7 @@ import {
   vcfmsPoolSize,
   AUTOMATION_MIN_IPS,
   automationRange,
+  VCF_OPS_LB_NOTE,
 } from "../vcfx/vcfServices.js";
 import { VCENTER_STORAGE_SIZES, vcenterStorageGB, vcenterStorageSize } from "../vcfx/vcenter.js";
 import {
@@ -427,6 +428,11 @@ function Nt({ embedded: l } = {}) {
                             {ue && (
                               <p className="text-xs text-amber-400 mt-1">
                                 This appliance runs only on the first VCF instance in your fleet
+                              </p>
+                            )}
+                            {u === "vcfOperations" && !ue && J === "ha" && (
+                              <p className="text-xs text-amber-400 mt-1" data-testid="vcf-ops-lb-row-note">
+                                HA needs an external load balancer (for example Avi or F5) for the VIP FQDN: KB 442121
                               </p>
                             )}
                             {k.supportsCA &&
@@ -1564,6 +1570,14 @@ function St({
                     />
                   </div>
                 </div>
+                {t.key === "vcfOperations" && (
+                  <p
+                    className="mt-2 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-sm px-2 py-1.5"
+                    data-testid="vcf-ops-lb-note"
+                  >
+                    {VCF_OPS_LB_NOTE}
+                  </p>
+                )}
               </div>
             )}
             {Array.from(
