@@ -39,3 +39,18 @@ npm run build      # source/www  ->  dist/VCFDesigner.html
 ```
 
 `tools/build-offline.mjs` uses esbuild to re-bundle the build. It applies a few exact-match patches and fails loudly if a newer capture no longer matches them.
+
+## Feature patches on top of the capture
+
+`tools/patches/` adds features the captured build lacks. They are applied at build time; the captured files in `source/www` are never edited.
+
+- **NFS storage network**: configurable on the Network and WLD Network pages (VLAN, subnet, gateway, IP range, MTU, portgroup, bind to vmknic), validated, and written to the VCF Installer bring-up JSON (`nfsDatastoreSpec`, `NFS` network) and the Excel export.
+- **Consolidated architecture**: a Standard/Consolidated switch on the Domains page. In consolidated mode the management domain is shown as "Consolidated Domain (Management + Workload)", workload domains are blocked, Supervisor can run on management clusters, and Sizing shows the capacity left for workloads.
+
+How it is built:
+
+- `runtime.js` holds the readable logic as `window.vcfx`. It is inlined before the app bundle.
+- `nfs-network.mjs` and `consolidated.mjs` hold short exact-match patches against the minified chunks, keyed by chunk name without the hash.
+- Every patch must match exactly once, and the build fails if a patched chunk is missing.
+
+`docs/workbook-gap-analysis.md` compares the app with Broadcom's VCF 9.1 Planning and Preparation Workbook and lists what is still missing.
