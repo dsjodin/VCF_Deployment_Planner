@@ -1,4 +1,5 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { bringupDvsSpecs as vdsDvsSpecs, bringupNetworkSpecs as vdsNetworkSpecs } from "../vcfx/vds.js";
 import { aF as x, b as I, k as D } from "../main.jsx";
 import { g as O } from "./clusterStorage.jsx";
 import "../vendor/reactflow.js";
@@ -327,91 +328,6 @@ function b({ networkType: e, segment: n, portGroupKey: t, includeRanges: o }) {
 function k(e) {
   return I(e.version) && !!e.networkConfig.applianceManagement;
 }
-function ee(e, n) {
-  const t = e.networkConfig;
-  const o = `${n}-cl01-vds01-pg`;
-  const r = [
-    b({
-      networkType: "VM_MANAGEMENT",
-      segment: t.management,
-      portGroupKey: `${o}-vm-mgmt`,
-      includeRanges: false,
-    }),
-    b({
-      networkType: "MANAGEMENT",
-      segment: t.management,
-      portGroupKey: `${o}-mgmt`,
-      includeRanges: false,
-    }),
-    b({
-      networkType: "VMOTION",
-      segment: t.vmotion,
-      portGroupKey: `${o}-vmotion`,
-      includeRanges: true,
-    }),
-    b({
-      networkType: "VSAN",
-      segment: t.vsan,
-      portGroupKey: `${o}-vsan`,
-      includeRanges: true,
-    }),
-  ];
-  if (k(e) && t.applianceManagement) {
-    r.push(
-      b({
-        networkType: "FLEET_MANAGEMENT",
-        segment: t.applianceManagement,
-        portGroupKey: `${o}-fleet-mgmt`,
-        includeRanges: false,
-      }),
-    );
-  }
-  return r;
-}
-function ne(e, n) {
-  var l;
-  const t = e.managementDomain.clusters[0];
-  const o = Math.max(((l = t == null ? undefined : t.hostSpec) == null ? undefined : l.nicCount) ?? 2, 2);
-  const r = Math.min(o, 2);
-  const s = Array.from(
-    {
-      length: r,
-    },
-    (c, m) => ({
-      id: `vmnic${m}`,
-      uplink: C[m],
-    }),
-  );
-  const i = ["MANAGEMENT", "VMOTION", "VSAN", "VM_MANAGEMENT"];
-  if (k(e)) {
-    i.push("FLEET_MANAGEMENT");
-  }
-  const p = Math.max(e.networkConfig.vmotion.mtu ?? 9000, e.networkConfig.vsan.mtu ?? 9000, 9000);
-  return [
-    {
-      dvsName: `${n}-cl01-vds01`,
-      networks: i,
-      mtu: p,
-      vmnicsToUplinks: s,
-      nsxtSwitchConfig: {
-        transportZones: [
-          {
-            name: `overlay-tz-${n}-nsx01`,
-            transportType: "OVERLAY",
-          },
-        ],
-        hostSwitchOperationalMode: "ENS_INTERRUPT",
-      },
-      nsxTeamings: [
-        {
-          policy: "LOADBALANCE_SRCID",
-          standByUplinks: [],
-          activeUplinks: [...C],
-        },
-      ],
-    },
-  ];
-}
 function te(e) {
   var d;
   var g;
@@ -487,8 +403,8 @@ function te(e) {
   a.saltRaasSpec = {};
   a.fleetDepotSpec = {};
   a.hostSpecs = Q(e, t, o);
-  a.networkSpecs = vcfx.bringupNetworkSpecs(e, ee(e, t), b, `${t}-cl01-vds01-pg`);
-  a.dvsSpecs = vcfx.bringupDvsSpecs(e, ne(e, t));
+  a.networkSpecs = vdsNetworkSpecs(e, t, b, { fleet: k(e) });
+  a.dvsSpecs = vdsDvsSpecs(e, t, { fleet: k(e) });
   a.sddcManagerSpec = {
     hostname: u(
       (y = (N = n.applianceIPs) == null ? undefined : N.sddcManager) == null ? undefined : y.hostname,
@@ -518,4 +434,4 @@ function pe(e) {
     throw new Error(`Bringup JSON export failed: ${i}`);
   }
 }
-export { pe as downloadBringupJson, te as generateBringupJson, oe as generateBringupJsonString };
+export { z as bringupPrefix, pe as downloadBringupJson, te as generateBringupJson, oe as generateBringupJsonString };

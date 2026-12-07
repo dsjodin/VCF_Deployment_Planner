@@ -40,7 +40,8 @@ This is a fork of VCFDesigner. The original was only available as a minified Vit
 | `src/main.jsx` | Entry: app shell, router (hash routing), design store, validation, wizard |
 | `src/components/` | Pages and dialogs, one file per original lazy chunk (`DomainEditor.jsx`, `NetworkConfig.jsx`, ...) |
 | `src/lib/` | Exports and generators without their own page (`bringupJsonExport.jsx`, `excelExport.jsx`, ...) |
-| `src/vcfx/runtime.js` | Features added in this fork (NFS network, consolidated mode), called as `vcfx.<name>` |
+| `src/vcfx/runtime.js`, `src/vcfx/vds.js` | Features added in this fork (NFS network, consolidated mode, vDS layout) |
+| `src/components/VdsConfig.jsx` | The Distributed Switches card on the Network page |
 | `src/vendor/` | Third-party libraries (React and React Flow, xlsx, docx, icons), still minified bundles |
 | `src/styles/`, `src/assets/`, `src/index.html` | CSS, logo and the HTML template |
 
@@ -62,6 +63,7 @@ When the code moved from the minified build to `src/`, the new build was compare
 ## Features added in this fork
 
 - **NFS storage network**: configurable on the Network and WLD Network pages (VLAN, subnet, gateway, IP range, MTU, portgroup, bind to vmknic), validated, and written to the VCF Installer bring-up JSON (`nfsDatastoreSpec`, `NFS` network) and the Excel export.
+- **Distributed switches**: a vDS card on the Network page with the workbook profiles (Default, Storage / NSX traffic separation, Custom), up to three vDS, uplink-to-vmnic mapping, LAG (LACP), portgroup name and teaming per traffic type, and the NSX switch mode. Written to `dvsSpecs` and `networkSpecs` in the bring-up JSON and validated. Designs without vDS settings export exactly as before.
 - **Consolidated architecture**: a Standard/Consolidated switch on the Domains page. In consolidated mode the management domain is shown as "Consolidated Domain (Management + Workload)", workload domains are blocked, Supervisor can run on management clusters, and Sizing shows the capacity left for workloads.
 
 `docs/workbook-gap-analysis.md` compares the app with Broadcom's VCF 9.1 Planning and Preparation Workbook and lists what is still missing.

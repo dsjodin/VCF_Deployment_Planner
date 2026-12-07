@@ -7,6 +7,8 @@
  * Reference: Broadcom "VCF 9.1.1/9.1.2 Planning and Preparation Workbook" (sheet + row in comments).
  */
 
+import { vdsIssues } from "./vds.js";
+
 // ---------- storage helpers ----------------------------------------------------------------
 
 // A cluster's storage overrides the domain default (same rule as the app's clusterStorage chunk).
@@ -335,35 +337,6 @@ function bringupDatastoreSpec(storage, prefix, design, fallback) {
   };
 }
 
-function bringupNetworkSpecs(design, specs, buildSpec, pgPrefix) {
-  const storage = firstClusterStorage(design.managementDomain);
-  if (storage.type !== "nfs") return specs;
-  const out = specs.filter((s) => s.networkType !== "VSAN");
-  const seg = design.networkConfig && design.networkConfig.nfs;
-  if (seg)
-    out.push(
-      buildSpec({
-        networkType: "NFS",
-        segment: seg,
-        portGroupKey: seg.portGroupName || `${pgPrefix}-nfs`,
-        includeRanges: true,
-      }),
-    );
-  return out;
-}
-
-function bringupDvsSpecs(design, dvs) {
-  const storage = firstClusterStorage(design.managementDomain);
-  if (storage.type !== "nfs" || !Array.isArray(dvs) || !dvs.length) return dvs;
-  const seg = design.networkConfig && design.networkConfig.nfs;
-  const first = { ...dvs[0], networks: dvs[0].networks.filter((n) => n !== "VSAN") };
-  if (seg) {
-    first.networks.push("NFS");
-    first.mtu = Math.max(first.mtu || 0, Math.trunc(seg.mtu || 1500));
-  }
-  return [first, ...dvs.slice(1)];
-}
-
 // ---------- management domain minimum host count -------------------------------------------
 
 // VCF 9.1 with the simple deployment model (single-node VCF Management Services) allows a smaller
@@ -676,7 +649,7 @@ const api = {
   vksDomains,
   consolidatedCapacityCard,
   consolidatedDecisions,
-  validationIssues: (t) => [...storageNetworkIssues(t), ...consolidatedIssues(t)],
+  validationIssues: (t) => [...storageNetworkIssues(t), ...consolidatedIssues(t), ...vdsIssues(t)],
   clusterStorage,
   principalNfs,
   usesNfs,
@@ -686,8 +659,6 @@ const api = {
   nfsCard,
   storageNetworkIssues,
   bringupDatastoreSpec,
-  bringupNetworkSpecs,
-  bringupDvsSpecs,
   excelExtraSegments,
 };
 export const vcfx = api;

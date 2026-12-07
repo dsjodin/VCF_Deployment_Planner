@@ -15,7 +15,7 @@ Verifiering:
 
 ## Sammanfattning
 
-De största luckorna gäller nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan vcfdesign har en platt lista med segment och en hårdkodad vDS med två uplinks i bring-up-exporten. Det leder till att bring-up-JSON:en från vcfdesign bara fungerar för den enklaste nätdesignen. NFS-nätet och consolidated-läget är åtgärdade. Övriga punkter är listade nedan i ungefärlig prioritetsordning.
+De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan vcfdesign hade en hårdkodad vDS med två uplinks i bring-up-exporten. Det ledde till att bring-up-JSON:en bara fungerade för den enklaste nätdesignen. vDS-layouten för management-domänen, NFS-nätet och consolidated-läget är nu åtgärdade. Övriga punkter är listade nedan i ungefärlig prioritetsordning.
 
 ## 1. Storage och storage-nät
 
@@ -35,13 +35,14 @@ De största luckorna gäller nätverk och vDS. Workbooken modellerar varje trafi
 
 | Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
 |---|---|---|---|---|
-| vDS-profil (Default, Storage Traffic Separation, Storage + NSX Separation) | Deploy Management Domain 215–218 | Inget val | Saknas | Ej hittad |
-| Upp till tre vDS med namn, MTU, antal uplinks | Deploy Management Domain 220–254 | En vDS, hårdkodad i exporten (`<prefix>-cl01-vds01`, två uplinks) | Saknas | Kod |
-| LAG/LACP (namn, läge, lastbalansering, timeout) | Deploy Management Domain 225–251 | Inga fält. Broadcom har KB om LACP-fel på NFS-nät i 9.1 | Saknas | Ej hittad |
-| Uplink till vmnic-mappning | Deploy Management Domain 231–254 | `vmnic0/1` hårdkodat i exporten, oavsett antal NIC:ar | Saknas | Kod |
-| Portgroup-namn per trafiktyp | Deploy Management Domain 255–284 | Genereras i exporten, kan bara anges för NFS | Delvis | Kod |
-| Teaming och active/standby per trafiktyp | Deploy Management Domain 257–290 | Fast `loadbalance_loadbased` med båda uplinks aktiva | Saknas | Kod |
-| NSX-läge (Enhanced Datapath Standard) och NSX-teaming | Deploy Management Domain 285–290 | Fast `ENS_INTERRUPT` och `LOADBALANCE_SRCID` i exporten | Saknas | Kod |
+| vDS-profil (Default, Storage Traffic Separation, NSX Traffic Separation, Storage + NSX Separation, Custom) | Deploy Management Domain 215–218 | Kortet *Distributed Switches* på Network-sidan, lagras som `managementDomain.vdsLayout` | Åtgärdad för MGMT | Kod + Playwright |
+| Upp till tre vDS med namn, MTU, antal uplinks | Deploy Management Domain 220–254 | Per vDS i kortet, skrivs till `dvsSpecs`. Utan inställningar blir exporten som förut (en vDS, två uplinks) | Åtgärdad för MGMT | Kod + Playwright, export identisk för befintliga designer |
+| LAG/LACP (namn, läge, lastbalansering, timeout) | Deploy Management Domain 225–251 | `lagSpecs` enligt API 9.1.1, `failover_explicit` och `FAILOVER_ORDER` enligt KB 419362. Validering: LACP-vDS utan NSX (KB 423327). Mappningen vmnic till uplink med LAG är inte dokumenterad, valideringen påminner om det | Åtgärdad för MGMT, delvis verifierad | Kod + Playwright |
+| Uplink till vmnic-mappning | Deploy Management Domain 231–254 | Per uplink i kortet. Validering: samma vmnic på två vDS, fler NIC:ar än hosten har | Åtgärdad för MGMT | Kod + Playwright |
+| Portgroup-namn per trafiktyp | Deploy Management Domain 255–284 | Per trafiktyp i kortet | Åtgärdad för MGMT | Kod + Playwright |
+| Teaming och active/standby per trafiktyp | Deploy Management Domain 257–290 | Lastbalansering och Active/Standby/Unused per uplink. Validering: ingen aktiv uplink | Åtgärdad för MGMT | Kod + Playwright |
+| NSX-läge och NSX-teaming | Deploy Management Domain 285–290 | Operational mode (Standard, Enhanced Datapath Standard, Enhanced Datapath Dedicated), teaming och uplinks | Åtgärdad för MGMT | Kod + Playwright |
+| vDS, portgroups och teaming för WLD-kluster | Deploy Workload Domain, Deploy Cluster 175–240 | Inga fält. Exporteras inte heller, vcfdesign har ingen SDDC Manager-export för WLD | Saknas | Kod |
 | Transport zones och Transport Node Profile | Deploy Workload Domain 323–343 | Inga fält | Saknas | Ej hittad |
 
 ## 3. IP-planering
@@ -98,3 +99,4 @@ Kvar att göra för consolidated:
 
 - `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
 - Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
+- `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.

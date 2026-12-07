@@ -56,6 +56,11 @@ const designs = {
     d.managementDomain.architecture = "consolidated";
     nfs(d);
   },
+  "separated-vds-lag": (d) => {
+    d.version = "9.1";
+    d.managementDomain.clusters[0].hostSpec.nicCount = 6;
+    d.managementDomain.vdsLayout = { profile: "storage-nsx-separation", switches: [{}, {}, { type: "lag" }] };
+  },
   "consolidated-with-wld": null, // built through the UI below
 };
 
