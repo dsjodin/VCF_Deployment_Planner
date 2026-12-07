@@ -1,5 +1,6 @@
 import { vcfx } from "./vcfx/runtime.js";
 import { vcenterStorageGB } from "./vcfx/vcenter.js";
+import { downloadWorkloadDomainJson } from "./vcfx/wldExport.js";
 import logoUrl from "./assets/logo.svg";
 const __vite__mapDeps = (
   i,
@@ -63993,6 +63994,9 @@ function cT(t) {
             ae(n);
             break;
           }
+          case "wld-json":
+            downloadWorkloadDomainJson(n);
+            break;
           case "drawio": {
             const { downloadDrawIOFile: ae } = await De(
               async () => {

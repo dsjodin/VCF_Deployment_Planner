@@ -67,6 +67,10 @@ const T = {
     format: "bringup-json",
     template: "standard-hld",
   },
+  "wld-json": {
+    format: "wld-json",
+    template: "standard-hld",
+  },
 };
 const ne = [
   {
@@ -206,6 +210,13 @@ const le = {
   color: "text-blueprint-cyan",
   description: "VCF 9.1 Installer Day-0 bringup",
 };
+const wldJson = {
+  id: "wld-json",
+  name: "VCF Workload Domain JSON (9.1)",
+  icon: X,
+  color: "text-blueprint-cyan",
+  description: "SDDC Manager API: network pool, host commission and domain specs",
+};
 const L = "vcfdesigner_last_export_option";
 function me({
   isOpen: l,
@@ -220,11 +231,11 @@ function me({
   showSow: N = false,
   showAdoptionPlan: k = false,
 }) {
-  const w = y ? [...A, le] : A;
+  const w = y ? [...A, le, wldJson] : A;
   const b = [...ne, ...(N ? [ie] : []), ...(k ? [ae] : [])];
   const [s, S] = r.useState(() => {
     const t = localStorage.getItem(L);
-    if ((t === "bringup-json" && !y) || (t === "sow" && !N) || (t === "adoption" && !k)) {
+    if (((t === "bringup-json" || t === "wld-json") && !y) || (t === "sow" && !N) || (t === "adoption" && !k)) {
       return "hld";
     } else if (t && t in T) {
       return t;

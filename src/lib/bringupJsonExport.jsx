@@ -294,7 +294,14 @@ function Z(e, n, t, o, r) {
 function Q(e, n, t) {
   const o = e.managementDomain.clusters[0];
   const r = (o == null ? undefined : o.hosts) ?? [];
-  const s = Math.max((o == null ? undefined : o.hostCount) ?? r.length ?? 4, 4);
+  // At least the minimum the design allows (2 or 3 with the 9.1 simple model, otherwise 4).
+  const min = vcfx.mgmtMinHosts({
+    version: e.version,
+    deploymentModel: e.vcfmsDeploymentModel,
+    labMode: e.labMode,
+    domain: e.managementDomain,
+  }).min;
+  const s = Math.max((o == null ? undefined : o.hostCount) ?? r.length ?? 4, min);
   const i = [];
   for (let p = 0; p < s; p++) {
     const l = r[p];

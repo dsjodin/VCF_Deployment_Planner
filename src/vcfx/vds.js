@@ -126,13 +126,18 @@ const principalType = (dom) => {
   return ((c && c.storageType) || (dom && dom.storageType) || {}).type;
 };
 
-/** Traffic types this design carries on the management vDS. */
-export function presentTraffic(design, { fleet = false } = {}) {
+/**
+ * Traffic types this design carries on the management vDS. With { wld: true } the design is a
+ * workload domain seen through the same shape ({ managementDomain: wld, networkConfig }).
+ */
+export function presentTraffic(design, { fleet = false, wld = false } = {}) {
   const nc = design.networkConfig || {};
   const nfsPrincipal = principalType(design.managementDomain) === "nfs";
   return TRAFFIC.filter((t) => {
     if (t.key === "vsan") return !nfsPrincipal;
     if (t.key === "nfs") return nfsPrincipal && !!nc.nfs;
+    // A workload domain has no appliance networks: those run in the management domain.
+    if (wld && (t.key === "vmManagement" || t.key === "fleetManagement")) return false;
     if (t.key === "fleetManagement") return fleet && !!nc.applianceManagement;
     return true;
   });
@@ -221,7 +226,7 @@ export function resolveLayout(design, prefix = "sddc-m01", opts = {}) {
   return { profile: profile.id, custom: profile.id === "custom", switches, traffic: resolvedTraffic, nsx };
 }
 
-const byState = (uplinks, state) =>
+export const byState = (uplinks, state) =>
   Object.entries(uplinks)
     .filter(([, s]) => s === state)
     .map(([u]) => u);
@@ -301,13 +306,23 @@ export function bringupDvsSpecs(design, prefix, opts) {
 }
 
 /** Validation issues for the vDS layout (same shape as the app's own validation results). */
-export function vdsIssues(design) {
+export function vdsIssues(design, { wld } = {}) {
   const dom = design && design.managementDomain;
   if (!dom) return [];
-  const l = resolveLayout(design, "sddc-m01", { fleet: true });
+  // For a workload domain, design is the domain seen through wldAsDesign and wld names it.
+  const l = resolveLayout(design, "sddc-m01", wld ? { wld: true } : { fleet: true });
   const out = [];
-  const link = { path: "/network", label: "Distributed Switches" };
-  const push = (id, severity, message) => out.push({ id, severity, category: "network", message, link });
+  const link = wld
+    ? { path: "/wld-network", label: `Distributed Switches (${wld.name})` }
+    : { path: "/network", label: "Distributed Switches" };
+  const push = (id, severity, message) =>
+    out.push({
+      id: wld ? `wld-${wld.id}-${id}` : id,
+      severity,
+      category: "network",
+      message: wld ? `${wld.name}: ${message}` : message,
+      link,
+    });
 
   const seen = {};
   for (const sw of l.switches)
@@ -324,7 +339,7 @@ export function vdsIssues(design) {
     push(
       "vds-nic-count",
       "error",
-      `The vDS layout uses ${used} physical NICs per host, but the management hosts have ${nics}`,
+      `The vDS layout uses ${used} physical NICs per host, but the ${wld ? "domain's first cluster" : "management"} hosts have ${nics}`,
     );
 
   for (const t of Object.values(l.traffic)) {
@@ -352,7 +367,7 @@ export function vdsIssues(design) {
     push(
       "vds-lag-verify",
       "info",
-      "LACP: the bring-up JSON uses failover_explicit portgroup teaming and FAILOVER_ORDER NSX teaming with the LAG active, as Broadcom KB 419362 requires (written for VCF 9.0). The vmnic-to-uplink mapping with a LAG is not documented there: check it before deployment",
+      `LACP: the ${wld ? "workload domain" : "bring-up"} JSON uses failover_explicit portgroup teaming and FAILOVER_ORDER NSX teaming with the LAG active, as Broadcom KB 419362 requires (written for VCF 9.0). The vmnic-to-uplink mapping with a LAG is not documented there: check it before deployment`,
     );
 
   // VLAN transport zone: suggested, not required. Workloads on the management cluster

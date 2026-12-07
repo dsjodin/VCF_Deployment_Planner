@@ -1,6 +1,7 @@
-// "Distributed Switches" card on the Network page: vDS profile, switches, LAG, portgroups and
-// teaming for the management domain. Logic and defaults live in vcfx/vds.js; this file only edits
-// managementDomain.vdsLayout. Workbook: Deploy Management Domain rows 215-290.
+// "Distributed Switches" card on the Network page (management domain) and the WLD Network page
+// (a workload domain): vDS profile, switches, LAG, portgroups and teaming. Logic and defaults live
+// in vcfx/vds.js; this file only edits managementDomain.vdsLayout or the workload domain's
+// vdsLayout. Workbook: Deploy Management Domain rows 215-290, Deploy Workload Domain 260-343.
 
 import { vcfx } from "../vcfx/runtime.js";
 import {
@@ -14,6 +15,7 @@ import {
   resolveLayout,
 } from "../vcfx/vds.js";
 import { bringupPrefix } from "../lib/bringupJsonExport.jsx";
+import { wldAsDesign, wldPrefix } from "../vcfx/wldExport.js";
 
 const LABEL = "block text-xs font-medium text-blueprint-text-secondary mb-1";
 const STATES = [
@@ -77,17 +79,27 @@ function UplinkStates({ uplinks, states, onChange, testId, lag }) {
   );
 }
 
-export default function VdsConfig({ design }) {
-  const dom = design.managementDomain || {};
+export default function VdsConfig({ design, wld, wldIndex = 0 }) {
+  const view = wld ? wldAsDesign(wld) : design;
+  const dom = view.managementDomain || {};
   const stored = dom.vdsLayout;
-  const prefix = bringupPrefix(design);
-  const l = resolveLayout(design, prefix, {
-    fleet: String(design.version || "").startsWith("9.1") && !!(design.networkConfig || {}).applianceManagement,
-  });
+  const prefix = wld ? wldPrefix(wld, wldIndex) : bringupPrefix(design);
+  const l = resolveLayout(
+    view,
+    prefix,
+    wld
+      ? { wld: true }
+      : {
+          fleet: String(design.version || "").startsWith("9.1") && !!(design.networkConfig || {}).applianceManagement,
+        },
+  );
   const nics = dom.clusters && dom.clusters[0] && dom.clusters[0].hostSpec && dom.clusters[0].hostSpec.nicCount;
   const used = l.switches.reduce((n, sw) => n + sw.uplinks.length, 0);
 
-  const save = (vdsLayout) => vcfx.store.getState().updateActiveInstanceManagementDomain({ vdsLayout });
+  const save = (vdsLayout) =>
+    wld
+      ? vcfx.store.getState().updateWorkloadDomain(wld.id, { vdsLayout })
+      : vcfx.store.getState().updateActiveInstanceManagementDomain({ vdsLayout });
   const edit = (fn) => {
     const next = JSON.parse(JSON.stringify(stored || { profile: "default" }));
     next.switches = next.switches || [];
@@ -122,8 +134,9 @@ export default function VdsConfig({ design }) {
         <div>
           <h2 className="bp-section-title flex items-center gap-2 mb-0">Distributed Switches</h2>
           <p className="text-sm text-blueprint-text-dim mt-1">
-            vSphere Distributed Switch layout of the management cluster: switches, uplinks, portgroups and teaming.
-            Written to the VCF Installer bring-up JSON (dvsSpecs, networkSpecs).
+            {wld
+              ? "vSphere Distributed Switch layout of this workload domain's clusters: switches, uplinks, portgroups and teaming. Written to the workload domain JSON (vdsSpecs, vmNics, NSX uplink profile)."
+              : "vSphere Distributed Switch layout of the management cluster: switches, uplinks, portgroups and teaming. Written to the VCF Installer bring-up JSON (dvsSpecs, networkSpecs)."}
           </p>
         </div>
         {stored && (
@@ -147,7 +160,8 @@ export default function VdsConfig({ design }) {
         </div>
         <div className="md:col-span-2 flex items-end">
           <p className={`text-xs ${nics && used > nics ? "text-blueprint-amber" : "text-blueprint-text-dim"}`}>
-            Uses {used} physical NICs per host{nics ? ` (management hosts have ${nics})` : ""}.
+            Uses {used} physical NICs per host
+            {nics ? ` (${wld ? "the first cluster's" : "management"} hosts have ${nics})` : ""}.
           </p>
         </div>
       </div>

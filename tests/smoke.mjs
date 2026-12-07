@@ -61,6 +61,20 @@ const designs = {
     d.managementDomain.clusters[0].hostSpec.nicCount = 6;
     d.managementDomain.vdsLayout = { profile: "storage-nsx-separation", switches: [{}, {}, { type: "lag" }] };
   },
+  "standard-wld-vds": (d) => {
+    d.version = "9.1";
+    d.workloadDomains = [
+      {
+        id: "wld-1",
+        name: "sfo-w01",
+        clusters: [{ id: "c1", name: "sfo-w01-cl01", hostCount: 4, hostSpec: { nicCount: 6 } }],
+        storageType: { type: "vsan-esa", ftt: 1 },
+        vdsLayout: { profile: "storage-nsx-separation" },
+        networkPoolName: "sfo-w01-np01",
+        workloads: [],
+      },
+    ];
+  },
   "consolidated-with-wld": null, // built through the UI below
 };
 

@@ -42,8 +42,8 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Portgroup-namn per trafiktyp | Deploy Management Domain 255–284 | Per trafiktyp i kortet | Åtgärdad för MGMT | Kod + Playwright |
 | Teaming och active/standby per trafiktyp | Deploy Management Domain 257–290 | Lastbalansering och Active/Standby/Unused per uplink. Validering: ingen aktiv uplink | Åtgärdad för MGMT | Kod + Playwright |
 | NSX-läge och NSX-teaming | Deploy Management Domain 285–290 | Operational mode (Standard, Enhanced Datapath Standard, Enhanced Datapath Dedicated), teaming och uplinks | Åtgärdad för MGMT | Kod + Playwright |
-| vDS, portgroups och teaming för WLD-kluster | Deploy Workload Domain, Deploy Cluster 175–240 | Inga fält. Exporteras inte heller, vcfdesign har ingen SDDC Manager-export för WLD | Saknas | Kod |
-| Transport zones och Transport Node Profile | Deploy Workload Domain 323–343, Deploy Cluster 241–254 | Management: overlay-zonen skrivs som förut, och en VLAN transport zone kan slås på för NSX-switchen i vDS-kortet (standardnamn `nsx-vlan-transportzone`, som i Broadcoms example02). Management-arket i workbooken har inget fält för VLAN-zonen. Valideringen föreslår zonen (info) när domänen är consolidated eller har en distributed transit gateway. Att den krävs för distributed transit gateway är inte verifierat mot NSX 9-dokumentationen. WLD och extra kluster saknas fortfarande | Delvis (MGMT) | Kod + Playwright |
+| vDS, portgroups och teaming för WLD-kluster | Deploy Workload Domain, Deploy Cluster 175–240 | Samma vDS-kort som för management finns nu på WLD Network-sidan, per WLD (`vdsLayout` på domänen). Skrivs till den nya WLD-exporten (vdsSpecs, vmNics, NSX uplink profile och network profile) och valideras som för management | Åtgärdad | Kod + Playwright |
+| Transport zones och Transport Node Profile | Deploy Workload Domain 323–343, Deploy Cluster 241–254 | Management: overlay-zonen skrivs som förut, och en VLAN transport zone kan slås på för NSX-switchen i vDS-kortet (standardnamn `nsx-vlan-transportzone`, som i Broadcoms example02). Management-arket i workbooken har inget fält för VLAN-zonen. Valideringen föreslår zonen (info) när domänen är consolidated eller har en distributed transit gateway. Att den krävs för distributed transit gateway är inte verifierat mot NSX 9-dokumentationen. WLD: overlay-zonen `overlay-tz-<prefix>-nsx01`, valbar VLAN-zon, TEP-pool, uplink profile och network profile skrivs i WLD-exporten | Åtgärdad (uplink och network profile följer API:ts exempel, kontrollera med validerings-API:t) | Kod + Playwright |
 
 ## 3. IP-planering
 
@@ -75,7 +75,18 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | CA-signerade certifikat (Microsoft CA, OpenSSL) | Configure Management Domain 32–87 | Text i runbook, inga fält | Delvis | Kod |
 | NSX Edge cluster, uplinks och BGP för MGMT-domänen | Configure Management Domain 88–193 | NSX- och VPC-sidorna har Tier-0, Edge och BGP för MGMT | Finns | Kod |
 | Supervisor på MGMT-domänen | Configure Management Domain 241–272 | Fanns bara för WLD-kluster. Nu även för MGMT-kluster i consolidated | Åtgärdad | Kod + Playwright |
-| Network pool per WLD (vMotion, vSAN, NFS) | Deploy Workload Domain 79–127 | WLD-nät finns. NFS tillagt. Pool-namn och IPv6 saknas | Delvis | Kod |
+| Network pool per WLD (vMotion, vSAN, NFS) | Deploy Workload Domain 79–127 | WLD-nät finns. NFS tillagt. Pool-namnet väljs på WLD Network-sidan (default `<prefix>-np01`) och poolen skrivs i WLD-exporten. IPv6 saknas | Åtgärdad utom IPv6 | Kod + Playwright |
+
+### WLD-export (SDDC Manager API)
+
+vcfdesign hade bara bring-up-exporten för management-domänen. Exportdialogen har nu *VCF Workload Domain JSON (9.1)*, med ett paket per WLD som innehåller kropparna till de anrop som skapar domänen, i ordning:
+
+1. `networkPool` till `POST /v1/network-pools`.
+2. `hostCommission` till `POST /v1/hosts`.
+3. `domain` till `POST /v1/domains/validations` och därefter `POST /v1/domains`.
+4. `additionalClusters` till `POST /v1/clusters`, en per extra kluster. API:t tar bara ett kluster när domänen skapas.
+
+Formen följer datastrukturerna i SDDC Manager API 9.1. Det designen inte innehåller blir platshållare (`<--ENTER-...-->`): host-ID efter commissioning, cluster image ID, IP-adresser för vCenter och NSX Manager samt lösenord. Licenser lämnas till VCF Operations (`deployWithoutLicenseKeys`). Alla kluster i en domän delar samma TEP-pool. Fältstatus för network profile, uplink profile och IP-pool är hämtad från API:ts exempel, inte från fälttabellerna, så paketet ska köras genom validerings-API:t innan det används.
 
 ## 6. Consolidated (MGMT och WLD i samma domän)
 
@@ -98,5 +109,6 @@ Kapacitetskortet följer workbookens flik Management Domain Sizing: CPU och RAM 
 - `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
 - Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
 - `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.
+- `src/vcfx/wldExport.js`: export för workload-domäner till SDDC Manager API 9.1 (network pool, host commission, domain, extra kluster).
 - `src/vcfx/vcenter.js`: management-vCenterns storage size och disk per storlek (workbookens tabell).
 - `src/vcfx/vcfServices.js`: IP-intervallen för VCF Management Services och VCF Automation samt interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).

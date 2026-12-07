@@ -8,6 +8,7 @@
  */
 
 import { vdsIssues } from "./vds.js";
+import { wldAsDesign } from "./wldExport.js";
 import { vcfServicesIssues } from "./vcfServices.js";
 
 // ---------- storage helpers ----------------------------------------------------------------
@@ -756,6 +757,7 @@ const api = {
     ...storageNetworkIssues(t),
     ...consolidatedIssues(t),
     ...vdsIssues(t),
+    ...((t && t.workloadDomains) || []).flatMap((w) => (w.vdsLayout ? vdsIssues(wldAsDesign(w), { wld: w }) : [])),
     ...vcfServicesIssues(t),
   ],
   clusterStorage,
