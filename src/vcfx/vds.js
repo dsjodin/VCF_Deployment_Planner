@@ -354,5 +354,26 @@ export function vdsIssues(design) {
       "info",
       "LACP: the bring-up JSON uses failover_explicit portgroup teaming and FAILOVER_ORDER NSX teaming with the LAG active, as Broadcom KB 419362 requires (written for VCF 9.0). The vmnic-to-uplink mapping with a LAG is not documented there: check it before deployment",
     );
+
+  // VLAN transport zone: suggested, not required. Workloads on the management cluster
+  // (consolidated) often need VLAN-backed NSX segments, and a distributed (Edge-less) transit
+  // gateway takes its external traffic on a VLAN on the hosts. Not verified against NSX 9
+  // documentation, so this is information only.
+  if (!l.nsx.vlanTransportZone) {
+    // The VPC Networking page stores the management NSX settings on enterpriseConfig.nsxAdvanced.
+    const adv = (design.enterpriseConfig && design.enterpriseConfig.nsxAdvanced) || dom.nsxAdvanced || {};
+    const vpc = adv.networkingModel === "vpc" || adv.networkingModel === "both";
+    const distributed = vpc && (adv.transitGateways || []).some((t) => t && t.type === "distributed");
+    const reasons = [
+      dom.architecture === "consolidated" && "workloads run on the management cluster (consolidated)",
+      distributed && "a distributed (Edge-less) transit gateway takes its external traffic on a VLAN on the hosts",
+    ].filter(Boolean);
+    if (reasons.length)
+      push(
+        "vds-vlan-tz-suggested",
+        "info",
+        `No VLAN transport zone on the NSX host switch, but ${reasons.join(", and ")}. Consider adding one in the Distributed Switches card, or plan to add it in NSX later (the transport node profile then needs an update)`,
+      );
+  }
   return out;
 }
