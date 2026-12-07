@@ -4,17 +4,6 @@ A planning tool for VMware Cloud Foundation 9.x deployments.
 
 **To use it:** copy `dist/VCFDeploymentPlanner.html` anywhere (local disk, USB stick, file share) and double-click it.
 
-## Moving your existing designs
-
-The app keeps designs in the browser's storage, under keys that start with `vcf-deployment-planner`. Designs saved in an earlier `VCFDesigner.html`, or while running on `http://127.0.0.1:8765`, don't show up automatically.
-
-1. In the old version, go to **Export → JSON** for each design.
-2. In `VCFDeploymentPlanner.html`, use **Import**.
-
-JSON exports and `.vcfdesign` files from VCFDesigner import as before, and an Excel report from either name is still recognised as a report and not as a planning workbook.
-
-Keep JSON exports as backups. In some browsers (notably Firefox), renaming or moving the HTML file can give it a fresh, empty storage area.
-
 ## Features missing from the capture
 
 These features were not in the original capture, so they show "Feature unavailable in this capture". That is the same behaviour as the server version:
