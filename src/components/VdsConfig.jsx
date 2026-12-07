@@ -363,6 +363,24 @@ export default function VdsConfig({ design }) {
                   onChange={(v) => edit((n) => (n.nsx.mode = v))}
                   testId="vds-nsx-mode"
                 />
+                <label className="flex items-center gap-2 mt-2 text-xs text-blueprint-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={!!l.nsx.vlanTransportZone}
+                    onChange={(ev) => edit((n) => (n.nsx.vlanTransportZone = ev.target.checked ? {} : undefined))}
+                    data-testid="vds-nsx-vlan-tz"
+                  />
+                  VLAN transport zone
+                </label>
+                {l.nsx.vlanTransportZone && (
+                  <div className="mt-1">
+                    <Text
+                      value={l.nsx.vlanTransportZone.name}
+                      onChange={(v) => edit((n) => (n.nsx.vlanTransportZone = { name: v }))}
+                      testId="vds-nsx-vlan-tz-name"
+                    />
+                  </div>
+                )}
               </td>
               <td className="py-2 pr-3">
                 <Select

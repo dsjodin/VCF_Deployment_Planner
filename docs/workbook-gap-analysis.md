@@ -43,7 +43,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Teaming och active/standby per trafiktyp | Deploy Management Domain 257–290 | Lastbalansering och Active/Standby/Unused per uplink. Validering: ingen aktiv uplink | Åtgärdad för MGMT | Kod + Playwright |
 | NSX-läge och NSX-teaming | Deploy Management Domain 285–290 | Operational mode (Standard, Enhanced Datapath Standard, Enhanced Datapath Dedicated), teaming och uplinks | Åtgärdad för MGMT | Kod + Playwright |
 | vDS, portgroups och teaming för WLD-kluster | Deploy Workload Domain, Deploy Cluster 175–240 | Inga fält. Exporteras inte heller, vcfdesign har ingen SDDC Manager-export för WLD | Saknas | Kod |
-| Transport zones och Transport Node Profile | Deploy Workload Domain 323–343 | Inga fält | Saknas | Ej hittad |
+| Transport zones och Transport Node Profile | Deploy Workload Domain 323–343, Deploy Cluster 241–254 | Management: overlay-zonen skrivs som förut, och en VLAN transport zone kan slås på för NSX-switchen i vDS-kortet (standardnamn `nsx-vlan-transportzone`, som i Broadcoms example02). Management-arket i workbooken har inget fält för VLAN-zonen. WLD och extra kluster saknas fortfarande | Delvis (MGMT) | Kod + Playwright |
 
 ## 3. IP-planering
 

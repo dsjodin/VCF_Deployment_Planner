@@ -116,6 +116,7 @@ export const LAG_DEFAULTS = {
   lacpTimeoutMode: "SLOW",
 };
 
+export const VLAN_TZ_DEFAULT = "nsx-vlan-transportzone";
 export const MAX_SWITCHES = 3;
 export const uplinkNames = (n) => Array.from({ length: n }, (_, i) => `uplink${i + 1}`);
 
@@ -213,6 +214,9 @@ export function resolveLayout(design, prefix = "sddc-m01", opts = {}) {
     mode: n.mode || "ENS_INTERRUPT",
     teaming: n.teaming || "LOADBALANCE_SRCID",
     uplinks: states(n.uplinks, switches[nsxVds].uplinks),
+    // Optional VLAN transport zone on the NSX host switch, as in Broadcom's example02 and the
+    // workbook's WLD and cluster sheets (default name nsx-vlan-transportzone). Off by default.
+    vlanTransportZone: n.vlanTransportZone ? { name: n.vlanTransportZone.name ?? VLAN_TZ_DEFAULT } : undefined,
   };
   return { profile: profile.id, custom: profile.id === "custom", switches, traffic: resolvedTraffic, nsx };
 }
@@ -263,7 +267,12 @@ export function bringupDvsSpecs(design, prefix, opts) {
     spec.vmnicsToUplinks = sw.vmnics.map((id, u) => ({ id, uplink: sw.uplinks[u] }));
     if (l.nsx.vds === sw.index) {
       spec.nsxtSwitchConfig = {
-        transportZones: [{ name: `overlay-tz-${prefix}-nsx01`, transportType: "OVERLAY" }],
+        transportZones: [
+          ...(l.nsx.vlanTransportZone
+            ? [{ name: l.nsx.vlanTransportZone.name.trim() || VLAN_TZ_DEFAULT, transportType: "VLAN" }]
+            : []),
+          { name: `overlay-tz-${prefix}-nsx01`, transportType: "OVERLAY" },
+        ],
         hostSwitchOperationalMode: l.nsx.mode,
       };
       spec.nsxTeamings = sw.lag
