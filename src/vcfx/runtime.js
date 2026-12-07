@@ -364,6 +364,30 @@ function bringupDvsSpecs(design, dvs) {
   return [first, ...dvs.slice(1)];
 }
 
+// ---------- management domain minimum host count -------------------------------------------
+
+// VCF 9.1 with the simple deployment model (single-node VCF Management Services) allows a smaller
+// management domain: 2 hosts on NFS or FC, 3 on vSAN. HA and VCF 9.0 need 4. Lab Mode allows 2.
+// Workbook: Prerequisite Checklist row 8. The validation rule sddc-min-mgmt-hosts, the host count
+// field on the Domains page and the wizard check HC-07 all use this.
+function mgmtMinHosts({ version, deploymentModel, labMode, domain }) {
+  const is91 = String(version || "").startsWith("9.1");
+  const type = clusterStorage(domain, clustersOf(domain)[0]).type;
+  const vsan = type === "vsan-osa" || type === "vsan-esa";
+  if (labMode) return { min: 2, hint: "Minimum 2 hosts (Lab Mode override)" };
+  if (is91 && deploymentModel === "simple") {
+    return vsan
+      ? { min: 3, hint: "Minimum 3 hosts with vSAN (VCF 9.1 simple deployment model)" }
+      : { min: 2, hint: "Minimum 2 hosts with NFS or FC (VCF 9.1 simple deployment model)" };
+  }
+  return {
+    min: 4,
+    hint: is91
+      ? "Minimum 4 hosts. The simple deployment model allows 2 (NFS/FC) or 3 (vSAN)"
+      : "Minimum 4 hosts required",
+  };
+}
+
 // ---------- consolidated architecture ------------------------------------------------------
 // "Consolidated" = management and workloads share the management domain (same vCenter, NSX
 // Manager and clusters). Workbook: Prerequisite Checklist row 8 (2 hosts NFS/FC, 3 vSAN in the
@@ -642,6 +666,7 @@ const api = {
   store: null, // the design store, set in main.jsx
   activeView,
   isConsolidated,
+  mgmtMinHosts,
   isConsolidatedDomain,
   setArchitecture,
   mgmtTitle,

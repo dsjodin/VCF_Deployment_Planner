@@ -767,6 +767,8 @@ function _Component10({
 }) {
   const o = T((a) => a.design.labMode);
   const l = T((a) => a.design.version);
+  const deploymentModel = T((a) => a.design.vcfmsDeploymentModel);
+  const minHosts = vcfx.mgmtMinHosts({ version: l, deploymentModel, labMode: o, domain: s });
   const x = I.useMemo(() => {
     const a = s.clusters;
     return {
@@ -905,11 +907,11 @@ function _Component10({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <_Component4
                       value={a.hostCount}
-                      min={o ? 2 : 4}
+                      min={minHosts.min}
                       max={64}
                       onChange={(r) => g(r, a.id)}
                       label="Host Count"
-                      hint={o ? "Minimum 2 hosts (Lab Mode override)" : "Minimum 4 hosts required"}
+                      hint={minHosts.hint}
                     />
                     <div>
                       <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">

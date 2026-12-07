@@ -31098,15 +31098,18 @@ function HN(t) {
     }
   }
   const a = t.managementDomain.clusters.reduce((f, m) => f + m.hostCount, 0);
-  const o = (p = t.managementDomain.storageType) == null ? undefined : p.type;
-  const l = Me(n) && t.vcfmsDeploymentModel === "simple" ? (o === "vsan-osa" || o === "vsan-esa" ? 3 : 2) : undefined;
-  const c = t.labMode ? 2 : (l ?? r.minHostsManagement);
+  const c = vcfx.mgmtMinHosts({
+    version: n,
+    deploymentModel: t.vcfmsDeploymentModel,
+    labMode: t.labMode,
+    domain: t.managementDomain,
+  }).min;
   if (a < c) {
     e.push({
       id: "sddc-min-mgmt-hosts",
       severity: "error",
       category: "sddc-manager",
-      message: `Management domain requires minimum ${c} hosts (configured: ${a})`,
+      message: `Management domain requires minimum ${c} hosts (configured: ${a})${c === 4 && Me(n) && !t.labMode ? ". The VCF 9.1 simple deployment model allows 2 (NFS/FC) or 3 (vSAN): choose it on the Management page" : ""}`,
       limit: c,
       actual: a,
       link: {
@@ -42877,7 +42880,9 @@ function Vy(t) {
   const { hostsYear1: n } = t.businessRequirements;
   const s = Oy(Fu(t));
   if (e === "consolidated") {
-    return Math.max(s, n);
+    // NFS and FC have no vSAN RAID minimum: VCF 9.1 simple model allows 2 hosts (sddc-min-mgmt-hosts).
+    const fileOrBlock = Fu(t).type === "nfs" || Fu(t).type === "fc-vmfs";
+    return Math.max(fileOrBlock && Me(t.infrastructure.vcfVersion) ? 2 : s, n);
   } else {
     return Math.min(7, Math.max(4, s));
   }
@@ -43412,7 +43417,7 @@ const QA = [
     involves: ["infrastructure.architecture", "businessRequirements.hostsYear1", "businessRequirements.hostsYear3"],
     steps: ["Step 4 (Infrastructure) — architecture model", "Step 3 (Business) — ESX Hosts (Year 1 / Year 3)"],
     reason:
-      "Consolidated puts management and workloads in a single cluster (min 4 hosts) and is meant for small deployments. The scale you entered is too large to share one cluster sensibly — and a single cluster cannot exceed its host maximum (64), so very large counts are impossible in consolidated mode.",
+      "Consolidated puts management and workloads in a single cluster and is meant for small deployments. The scale you entered is too large to share one cluster sensibly — and a single cluster cannot exceed its host maximum (64), so very large counts are impossible in consolidated mode.",
     howToFix:
       "Switch architecture to Standard so workloads scale in dedicated workload domains separate from the management cluster. Treat > single-cluster-max (64) hosts in consolidated mode as a hard error.",
     test: (t) => t.architecture === "consolidated" && Math.max(t.hostsYear1, t.hostsYear3) > 8,
@@ -43449,11 +43454,18 @@ const QA = [
     involves: ["businessRequirements.hostsYear1", "infrastructure.architecture"],
     steps: ["Step 3 (Business) — ESX Hosts (Year 1)"],
     reason:
-      "A VCF management domain (and a consolidated cluster) needs a minimum of 4 hosts. A lower value is silently clamped up to 4, so the design you get won’t match the number you entered.",
+      "A standard management domain is sized with at least 4 hosts, so a lower value is raised to 4 and the design won’t match the number you entered. Fewer hosts only work in a consolidated VCF 9.1 design with the simple deployment model: 2 hosts on NFS or FC, 3 on vSAN.",
     howToFix:
-      "Enter at least 4 hosts. Surface the clamp explicitly instead of silently rewriting it, especially for imported workbooks where hostsYear1 can arrive below 4.",
-    userAction: "Enter at least 4 hosts in Step 3 — the VCF management-domain minimum.",
-    test: (t) => t.hostsYear1 < 4,
+      "Enter at least 4 hosts, or choose Consolidated on VCF 9.1 and the simple deployment model (Management Components page) for a 2-host (NFS/FC) or 3-host (vSAN) design.",
+    userAction:
+      "Enter at least 4 hosts in Step 3, or use Consolidated on VCF 9.1 with 2 (NFS/FC) or 3 (vSAN) hosts and the simple deployment model.",
+    test: (t) =>
+      t.hostsYear1 < 4 &&
+      !(
+        t.architecture === "consolidated" &&
+        t.is91 &&
+        t.hostsYear1 >= (t.storageStrategy === "vsan" || t.storageStrategy === "mixed" ? 3 : 2)
+      ),
   },
   {
     id: "HC-08-hosts-year3-less-than-year1",

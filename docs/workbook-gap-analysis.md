@@ -85,13 +85,11 @@ De största luckorna gäller nätverk och vDS. Workbooken modellerar varje trafi
 | Workload-domäner i en consolidated design | | Kunde läggas till utan varning | *Add Domain* spärrad, varning och valideringsregel om WLD:er finns | Playwright |
 | Supervisor/VKS | Configure Management Domain 241–272 | Bara på WLD-kluster | På MGMT-kluster, och VKS-sidan räknar in domänen | Playwright |
 | Kapacitet för workloads | | Ingen | Kort på Sizing: kapacitet efter N+1 minus management-VM:ar och appliances | Playwright |
-| Minsta antal hostar | Prerequisite Checklist 8 (2 NFS/FC, 3 vSAN simple, 4 HA) | Wizarden sa "4+", valideringen tillät 2/3 | Wizardtexterna följer valideringen | Kod |
+| Minsta antal hostar | Prerequisite Checklist 8 (2 NFS/FC, 3 vSAN simple, 4 HA) | Wizarden sa "4+", valideringen tillät 2/3, men host count-fältet höjde allt under 4 till 4 | En gemensam regel (`vcfx.mgmtMinHosts`) för fältet, hjälptexten, valideringen och wizardkontrollen HC-07. Wizarden ger 2 hostar för NFS/FC i consolidated på 9.1 | Playwright |
 | Resurspooler och NSX för workloads | Configure Management Domain 88–238 | Inga design decisions | Två nya design decisions | Playwright |
 
 Kvar att göra för consolidated:
 
-- Fältet "Minimum 4 hosts required" under host count i klusterkortet följer deployment model (HA = 4) och säger inte att simple tillåter 2 eller 3.
-- Valideringsregeln HC-07 i wizarden säger fortfarande att ett consolidated-kluster kräver 4 hostar.
 - Kapacitetskortet reserverar management 1:1 mot fysiska kärnor, samma antagande som appens egen utnyttjandevarning. För en mer realistisk bild behövs en egen kvot för management.
 
 ## Hur ändringarna är byggda
