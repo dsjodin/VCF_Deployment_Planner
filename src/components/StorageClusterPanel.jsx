@@ -120,7 +120,16 @@ function Xe({
   availabilityZones: E = [],
   onHostPlacementChange: M,
   storageColumnLabel: X = "vSAN IP",
+  // Principal storage type: the storage column and gateway row follow it (vSAN or NFS network).
+  storageType: storageKind,
+  nfsSubnet,
+  nfsGateway,
+  // Where to add a missing NFS network, named in the hint.
+  networkPageLabel = "Network",
 }) {
+  const isNfs = storageKind === "nfs";
+  const isVsan = !storageKind || storageKind === "vsan-esa" || storageKind === "vsan-osa";
+  const storageSubnet = isNfs ? nfsSubnet : isVsan ? p : undefined;
   var se;
   var re;
   var ae;
@@ -382,7 +391,7 @@ function Xe({
           {N.invalidHostnames.size > 0 && <div>Invalid hostnames: {[...N.invalidHostnames].join(", ")}</div>}
         </div>
       )}
-      {(d || o || b || p) && (
+      {(d || o || b || (isVsan && p) || isNfs) && (
         <div className="mb-3">
           <h4 className="text-sm font-semibold text-blueprint-text-secondary mb-2 pb-1 border-b border-blueprint-border">
             Network Gateways
@@ -433,7 +442,7 @@ function Xe({
                 />
               </div>
             )}
-            {p && (
+            {isVsan && p && (
               <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-orange-500/10 border border-orange-500/20">
                 <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
                 <span className="w-20 text-orange-400 font-medium shrink-0">vSAN</span>
@@ -448,6 +457,33 @@ function Xe({
                 />
               </div>
             )}
+            {isNfs &&
+              (nfsSubnet ? (
+                <div
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-orange-500/10 border border-orange-500/20"
+                  data-testid="gateway-row-nfs"
+                >
+                  <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                  <span className="w-20 text-orange-400 font-medium shrink-0">NFS</span>
+                  <span className="w-28 text-blueprint-text-dim shrink-0">{nfsSubnet}</span>
+                  <span className="text-blueprint-text-dim shrink-0">GW:</span>
+                  <input
+                    type="text"
+                    value={nfsGateway || ""}
+                    onChange={(s) => (t == null ? undefined : t("nfs", s.target.value))}
+                    placeholder="e.g. 10.0.105.1"
+                    className="w-28 px-1.5 py-0.5 text-xs border border-orange-500/30 rounded-sm bg-blueprint-bg-card text-blueprint-white focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                  />
+                </div>
+              ) : (
+                <div
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-orange-500/10 border border-orange-500/20 text-orange-400"
+                  data-testid="gateway-row-nfs-missing"
+                >
+                  <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                  No NFS network: add it on the {networkPageLabel} page
+                </div>
+              ))}
           </div>
         </div>
       )}
@@ -571,7 +607,7 @@ function Xe({
                         $(r);
                       }
                     }}
-                    placeholder={J(o, h + r)}
+                    placeholder={o ? J(o, h + r) : ""}
                     className="w-full min-w-[8.5rem] px-2 py-1 text-sm border border-blueprint-border rounded-sm bg-blueprint-bg-card text-blueprint-white focus:ring-1 focus:ring-blueprint-cyan focus:border-blueprint-cyan"
                   />
                 </td>
@@ -587,7 +623,7 @@ function Xe({
                         $(r);
                       }
                     }}
-                    placeholder={J(p, h + r)}
+                    placeholder={storageSubnet ? J(storageSubnet, h + r) : ""}
                     className="w-full min-w-[8.5rem] px-2 py-1 text-sm border border-blueprint-border rounded-sm bg-blueprint-bg-card text-blueprint-white focus:ring-1 focus:ring-blueprint-cyan focus:border-blueprint-cyan"
                   />
                 </td>
@@ -603,7 +639,7 @@ function Xe({
                         $(r);
                       }
                     }}
-                    placeholder={J(b, h + r)}
+                    placeholder={b ? J(b, h + r) : ""}
                     className="w-full min-w-[8.5rem] px-2 py-1 text-sm border border-blueprint-border rounded-sm bg-blueprint-bg-card text-blueprint-white focus:ring-1 focus:ring-blueprint-cyan focus:border-blueprint-cyan"
                   />
                 </td>
