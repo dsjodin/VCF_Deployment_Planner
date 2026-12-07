@@ -1,27 +1,29 @@
-# VCFDesigner – offline
+# VCF Deployment Planner
 
-A fully offline copy of VCFDesigner that runs as **one HTML file**. You don't need a web server, PowerShell or a network connection.
+A planning tool for VMware Cloud Foundation 9.x deployments, forked from VCFDesigner. It runs fully offline as **one HTML file**. You don't need a web server, PowerShell or a network connection.
 
-**To use it:** copy `dist/VCFDesigner.html` anywhere (local disk, USB stick, file share) and double-click it.
+**To use it:** copy `dist/VCFDeploymentPlanner.html` anywhere (local disk, USB stick, file share) and double-click it.
 
 ## Why the PowerShell server is no longer needed
 
 The original package (`source/`) shipped `START-OFFLINE.cmd` + `server.ps1`, a small localhost web server. It had nothing to compute. It existed only because the captured Vite build can't run from `file://`:
 
-| Problem on `file://` | Fix in `dist/VCFDesigner.html` |
+| Problem on `file://` | Fix in `dist/VCFDeploymentPlanner.html` |
 |---|---|
 | `<script type="module">` and lazy `import()` chunks are blocked by the browser (origin `null`) | All JS chunks are bundled into one classic inline script |
 | Absolute URLs (`/assets/…`, `/logo.svg`, a few plain links) point at the drive root | CSS and logo are inlined, Vite's chunk preloader is disabled, and plain links are routed in the app |
-| React Router uses real URL paths (`/domains`, `/nsx`, …) | Switched to hash routing (`VCFDesigner.html#/domains`) |
+| React Router uses real URL paths (`/domains`, `/nsx`, …) | Switched to hash routing (`VCFDeploymentPlanner.html#/domains`) |
 
 The Content-Security-Policy is kept as a `<meta>` tag, so the page still cannot contact external hosts.
 
 ## Moving your existing designs
 
-The browser keys saved designs by origin. Designs saved while running on `http://127.0.0.1:8765` won't show up automatically in the file version.
+The app keeps designs in the browser's storage, under keys that start with `vcf-deployment-planner`. Designs saved in an earlier `VCFDesigner.html`, or while running on `http://127.0.0.1:8765`, don't show up automatically.
 
 1. In the old version, go to **Export → JSON** for each design.
-2. In `VCFDesigner.html`, use **Import**.
+2. In `VCFDeploymentPlanner.html`, use **Import**.
+
+JSON exports and `.vcfdesign` files from VCFDesigner import as before, and an Excel report from either name is still recognised as a report and not as a planning workbook.
 
 Keep JSON exports as backups. In some browsers (notably Firefox), renaming or moving the HTML file can give it a fresh, empty storage area.
 
@@ -33,7 +35,7 @@ The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and J
 
 ## Source code
 
-This is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`. Renaming them is planned (see `TODO.md`): until then, rename the ones you touch when you work in a file.
+VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`. Renaming them is planned (see `TODO.md`): until then, rename the ones you touch when you work in a file.
 
 | Path | Contents |
 |---|---|
@@ -51,7 +53,7 @@ Large files: `components/ArchitectureVisualizer.jsx` has the elkjs graph layout 
 
 ```sh
 npm install
-npm run build      # src/  ->  dist/VCFDesigner.html
+npm run build      # src/  ->  dist/VCFDeploymentPlanner.html
 npm test           # opens the built file from disk and visits every page (needs Playwright with Chromium)
 npm run format     # Prettier on src/, tools/ and tests/
 ```

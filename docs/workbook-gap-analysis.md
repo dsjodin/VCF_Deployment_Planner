@@ -1,10 +1,10 @@
-# Gap-analys: Broadcoms Planning and Preparation Workbook mot vcfdesign
+# Gap-analys: Broadcoms Planning and Preparation Workbook mot VCF Deployment Planner
 
-Jämförelsen gäller *VCF 9.1.1/9.1.2 Planning and Preparation Workbook* (v1.9.1.200) mot den fångade vcfdesign-builden i `source/www`, och kolumnen vcfdesign beskriver läget i forken (`src/`). Flik och rad anger var i workbooken uppgiften finns.
+Jämförelsen gäller *VCF 9.1.1/9.1.2 Planning and Preparation Workbook* (v1.9.1.200) mot den fångade VCFDesigner-builden i `source/www`. Kolumnen Planner beskriver läget i VCF Deployment Planner, forken i `src/`. Flik och rad anger var i workbooken uppgiften finns.
 
 Status:
 
-- **Saknas**: vcfdesign har ingen motsvarighet.
+- **Saknas**: VCF Deployment Planner har ingen motsvarighet.
 - **Delvis**: något finns, men inte det workbooken frågar efter.
 - **Vilande**: medvetet bortprioriterad tills vidare, se `TODO.md`.
 - **Åtgärdad**: fixad i forken. Logiken ligger i `src/vcfx/`, se *Hur ändringarna är byggda* nedan.
@@ -16,7 +16,7 @@ Verifiering:
 
 ## Sammanfattning
 
-De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan vcfdesign hade en hårdkodad vDS med två uplinks i bring-up-exporten. Det ledde till att bring-up-JSON:en bara fungerade för den enklaste nätdesignen. vDS-layouten för management- och workload-domänerna, NFS-nätet och consolidated-läget är nu åtgärdade. Därefter har följande kommit till:
+De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan VCFDesigner hade en hårdkodad vDS med två uplinks i bring-up-exporten. Det ledde till att bring-up-JSON:en bara fungerade för den enklaste nätdesignen. vDS-layouten för management- och workload-domänerna, NFS-nätet och consolidated-läget är nu åtgärdade. Därefter har följande kommit till:
 - WLD-exporten mot SDDC Manager API.
 - IP-intervallen för VCF Management Services och VCF Automation.
 - Datastore-namn och vCenter-storlek.
@@ -28,7 +28,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ## 1. Storage och storage-nät
 
-| Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
+| Område | Workbook (flik, rad) | Planner | Status | Verifiering |
 |---|---|---|---|---|
 | NFS-nät för MGMT: VLAN, MTU, gateway, IP-range | Deploy Management Domain 145–150 | Kortet visades bara efter import, inget sätt att skapa det. Nu finns det med aktivera/ta bort, validering och export | Åtgärdad | Kod + Playwright |
 | NFS-portgroup och bind to vmknic | Deploy Management Domain 213, 280–284 | Nya fält på NFS-segmentet (`portGroupName`, `bindToVmknic`) | Åtgärdad | Kod + Playwright |
@@ -43,7 +43,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ## 2. vDS, portgroups och teaming
 
-| Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
+| Område | Workbook (flik, rad) | Planner | Status | Verifiering |
 |---|---|---|---|---|
 | vDS-profil (Default, Storage Traffic Separation, NSX Traffic Separation, Storage + NSX Separation, Custom) | Deploy Management Domain 215–218 | Kortet *Distributed Switches* på Network-sidan, lagras som `managementDomain.vdsLayout` | Åtgärdad för MGMT | Kod + Playwright |
 | Upp till tre vDS med namn, MTU, antal uplinks | Deploy Management Domain 220–254 | Per vDS i kortet, skrivs till `dvsSpecs`. Utan inställningar blir exporten som förut (en vDS, två uplinks) | Åtgärdad för MGMT | Kod + Playwright, export identisk för befintliga designer |
@@ -57,7 +57,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ## 3. IP-planering
 
-| Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
+| Område | Workbook (flik, rad) | Planner | Status | Verifiering |
 |---|---|---|---|---|
 | Tre management-nät: ESX, VM och VCF management | Deploy Management Domain 45–46, 105–119 | Management plus valfritt "Appliance Management" (blir `FLEET_MANAGEMENT` i exporten). VM management delar segment med ESX management | Delvis | Kod |
 | VCF Management Services IP Range (min 12, rek. 30 IP) | Deploy Management Domain 121–123 | Fälten för CIDR och undantagna adresser fanns, men exporten använde dem inte och skrev alltid .80–.89 (10 adresser, under minimum). Nu skrivs `vspClusterSpec.ipv4Pool` från fälten, med antal adresser i UI:t och validering (saknas, ogiltig, under 12, under 30, utanför management-nätet) | Åtgärdad | Kod + Playwright |
@@ -69,7 +69,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ## 4. Deployment och befintliga komponenter
 
-| Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
+| Område | Workbook (flik, rad) | Planner | Status | Verifiering |
 |---|---|---|---|---|
 | Depot (online/offline, värd, port) | Deploy Management Domain 9–13 | Bara i brandväggsregler och upgrade-plan. Ingår inte i bring-up-JSON:en (SddcSpec 9.1.1 har inga depot-fält), sätts i VCF Installer | Saknas, påverkar inte exporten | Kod + API-dokumentation |
 | Proxy för depot (protokoll, FQDN, port, autentisering) | Deploy Management Domain 14–20 | Inga fält. Ingår inte i bring-up-JSON:en, sätts i VCF Installer | Saknas, påverkar inte exporten | API-dokumentation |
@@ -82,7 +82,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ## 5. Day-N och post-deploy
 
-| Område | Workbook (flik, rad) | vcfdesign | Status | Verifiering |
+| Område | Workbook (flik, rad) | Planner | Status | Verifiering |
 |---|---|---|---|---|
 | SFTP-backup för SDDC Manager och NSX | Configure Management Domain 20–30 | Nämns i runbook-exporten, inga fält | Delvis | Kod |
 | CA-signerade certifikat (Microsoft CA, OpenSSL) | Configure Management Domain 32–87 | Text i runbook, inga fält | Delvis | Kod |
@@ -92,7 +92,7 @@ Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-i
 
 ### WLD-export (SDDC Manager API)
 
-vcfdesign hade bara bring-up-exporten för management-domänen. Exportdialogen har nu *VCF Workload Domain JSON (9.1)*, med ett paket per WLD som innehåller kropparna till de anrop som skapar domänen, i ordning:
+VCFDesigner hade bara bring-up-exporten för management-domänen. Exportdialogen har nu *VCF Workload Domain JSON (9.1)*, med ett paket per WLD som innehåller kropparna till de anrop som skapar domänen, i ordning:
 
 1. `networkPool` till `POST /v1/network-pools`.
 2. `hostCommission` till `POST /v1/hosts`.
@@ -103,7 +103,7 @@ Formen följer datastrukturerna i SDDC Manager API 9.1. Det designen inte inneh�
 
 ## 6. Consolidated (MGMT och WLD i samma domän)
 
-| Område | Workbook (flik, rad) | vcfdesign före | Efter | Verifiering |
+| Område | Workbook (flik, rad) | VCFDesigner före | Efter | Verifiering |
 |---|---|---|---|---|
 | Val av arkitektur efter wizarden | Prerequisite Checklist 8 | Bara i wizarden, ingen action för att ändra | Växel Standard/Consolidated på Domains-sidan | Playwright |
 | Hur domänen presenteras | Configure Management Domain 88 ("MGMT Workload Domain") | Etikett "(Consolidated)" | "Consolidated Domain (Management + Workload)" med förklaring i UI, visualizer och diagramexport | Playwright |

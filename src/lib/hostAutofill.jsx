@@ -330,7 +330,7 @@ const H = [
     description: "Microsoft NTP",
   },
 ];
-const O = "vcf-designer-recent-values";
+const O = "vcf-deployment-planner-recent-values";
 const U = 5;
 function y() {
   try {

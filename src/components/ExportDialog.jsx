@@ -217,7 +217,7 @@ const wldJson = {
   color: "text-blueprint-cyan",
   description: "SDDC Manager API: network pool, host commission and domain specs",
 };
-const L = "vcfdesigner_last_export_option";
+const L = "vcf_deployment_planner_last_export_option";
 function me({
   isOpen: l,
   onClose: i,

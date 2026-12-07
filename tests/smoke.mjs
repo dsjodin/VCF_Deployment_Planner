@@ -1,4 +1,4 @@
-// Smoke test for dist/VCFDesigner.html: opens it from disk (file://) in headless Chromium and
+// Smoke test for dist/VCFDeploymentPlanner.html: opens it from disk (file://) in headless Chromium and
 // visits every page in three designs: standard, consolidated with NFS, and consolidated with a
 // workload domain left over. Fails on a crashed page, a console error or an uncaught exception.
 //
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const url = pathToFileURL(join(repo, "dist", "VCFDesigner.html")).href;
+const url = pathToFileURL(join(repo, "dist", "VCFDeploymentPlanner.html")).href;
 
 const routes = [
   "/",
@@ -97,9 +97,9 @@ for (const [name, mutate] of Object.entries(designs)) {
   const skip = page.getByText("Skip Wizard");
   if (await skip.count()) await skip.click();
   if (mutate) {
-    const raw = JSON.parse(await page.evaluate(() => localStorage.getItem("vcfdesigner-design")));
+    const raw = JSON.parse(await page.evaluate(() => localStorage.getItem("vcf-deployment-planner-design")));
     mutate(raw.state.design);
-    await page.evaluate((v) => localStorage.setItem("vcfdesigner-design", v), JSON.stringify(raw));
+    await page.evaluate((v) => localStorage.setItem("vcf-deployment-planner-design", v), JSON.stringify(raw));
     await page.reload();
     await page.waitForTimeout(1500);
   } else {

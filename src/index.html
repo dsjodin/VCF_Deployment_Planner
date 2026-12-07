@@ -6,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="description" content="VMware Cloud Foundation 9.x Design and Sizing Tool. Create professional HLD/LLD documents, architecture diagrams, and Bills of Material for VCF deployments." />
-    <title>VCFDesigner | Offline workspace</title>
+    <title>VCF Deployment Planner | Offline workspace</title>
     <!-- Theme flash prevention - must run before body renders -->
     <script>
       (function() {
         try {
-          var stored = localStorage.getItem('vcfdesigner-theme');
+          var stored = localStorage.getItem('vcf-deployment-planner-theme');
           var theme = stored ? JSON.parse(stored).state?.mode : 'dark';
           var dark = theme === 'dark' ||
             (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
