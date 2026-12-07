@@ -85,13 +85,15 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Hur domänen presenteras | Configure Management Domain 88 ("MGMT Workload Domain") | Etikett "(Consolidated)" | "Consolidated Domain (Management + Workload)" med förklaring i UI, visualizer och diagramexport | Playwright |
 | Workload-domäner i en consolidated design | | Kunde läggas till utan varning | *Add Domain* spärrad, varning och valideringsregel om WLD:er finns | Playwright |
 | Supervisor/VKS | Configure Management Domain 241–272 | Bara på WLD-kluster | På MGMT-kluster, och VKS-sidan räknar in domänen | Playwright |
-| Kapacitet för workloads | | Ingen | Kort på Sizing: kapacitet efter N+1 minus management-VM:ar och appliances | Playwright |
+| Kapacitet för workloads | Management Domain Sizing 7–35 | Ingen | Kort på Sizing: kapacitet efter N+1 minus management-VM:ar och appliances, med valbar oversubscription för management och workloads | Playwright |
 | Minsta antal hostar | Prerequisite Checklist 8 (2 NFS/FC, 3 vSAN simple, 4 HA) | Wizarden sa "4+", valideringen tillät 2/3, men host count-fältet höjde allt under 4 till 4 | En gemensam regel (`vcfx.mgmtMinHosts`) för fältet, hjälptexten, valideringen och wizardkontrollen HC-07. Wizarden ger 2 hostar för NFS/FC i consolidated på 9.1 | Playwright |
 | Resurspooler och NSX för workloads | Configure Management Domain 88–238 | Inga design decisions | Två nya design decisions | Playwright |
 
+Kapacitetskortet följer workbookens flik Management Domain Sizing: CPU och RAM på N−1 hostar, med valbar oversubscription för management (`sizing_cpu_oversubscription` och `sizing_ram_oversubscription`, 1:1 som default precis som i workbookens exempel) och en valbar kvot vCPU per kärna för workloads (default 4:1). Med standardvärdena blir siffrorna desamma som förut. Workbookens 30 % "Host Rebuild and Operations Reserve" gäller bara vSAN-kapaciteten och används inte för CPU och RAM.
+
 Kvar att göra för consolidated:
 
-- Kapacitetskortet reserverar management 1:1 mot fysiska kärnor, samma antagande som appens egen utnyttjandevarning. För en mer realistisk bild behövs en egen kvot för management.
+- Storage-siffran på kapacitetskortet drar inte av vSAN-reserven (30 %) eller tillväxt (10 %) som workbooken gör.
 
 ## Hur ändringarna är byggda
 

@@ -508,9 +508,41 @@ function vksDomains(view) {
   return [{ ...m, id: "management", name: "Consolidated Domain (Management + Workload)" }, ...wlds];
 }
 
-/** "Capacity left for workloads" card on the Sizing page for consolidated designs. */
-function consolidatedCapacityCard({ jsx: e, sizing }) {
-  if (!sizing || !isConsolidated(activeView())) return null;
+/*
+ * Capacity model for the consolidated card, after the workbook tab Management Domain Sizing:
+ * CPU and RAM on N-1 hosts, with CPU and memory oversubscription for the management VMs
+ * (sizing_cpu_oversubscription and sizing_ram_oversubscription, 1:1 in the workbook example; its
+ * guidance calls 2:1 enough for most management domains). The workbook's 30 % host rebuild and
+ * operations reserve applies to vSAN capacity only, so it is not used for CPU and RAM here.
+ * Stored on managementDomain.consolidatedCapacity.
+ */
+const CAPACITY_DEFAULTS = { mgmtCpuRatio: 1, mgmtRamRatio: 1, workloadCpuRatio: 4 };
+const CAPACITY_LIMITS = {
+  mgmtCpuRatio: [1, 10],
+  mgmtRamRatio: [1, 4],
+  workloadCpuRatio: [1, 20],
+};
+
+function capacitySettings(domain) {
+  const c = (domain && domain.consolidatedCapacity) || {};
+  const out = {};
+  for (const [k, d] of Object.entries(CAPACITY_DEFAULTS)) {
+    const v = Number(c[k]);
+    const [lo, hi] = CAPACITY_LIMITS[k];
+    out[k] = Number.isFinite(v) && c[k] !== "" && c[k] !== undefined ? Math.min(hi, Math.max(lo, v)) : d;
+  }
+  return out;
+}
+
+function setCapacity(key, value) {
+  const v = activeView();
+  const cur = (v && v.managementDomain && v.managementDomain.consolidatedCapacity) || {};
+  api.store.getState().updateActiveInstanceManagementDomain({ consolidatedCapacity: { ...cur, [key]: value } });
+}
+
+/** Workload capacity left in a consolidated management domain, from the sizing result. */
+function consolidatedCapacity(sizing, domain) {
+  const set = capacitySettings(domain);
   const m = sizing.managementDomain || {};
   const hosts = m.totalHosts || 0;
   const keep = hosts > 1 ? (hosts - 1) / hosts : 0; // N+1: survive one host failure
@@ -524,9 +556,31 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
     }),
     { vcpu: 0, ramGB: 0, storageGB: 0 },
   );
-  const freeCores = Math.floor(cores - demand.vcpu);
-  const freeRam = Math.floor(ram - demand.ramGB);
-  const freeTB = (m.totalStorageTB || 0) - demand.storageGB / 1024;
+  const mgmtCores = demand.vcpu / set.mgmtCpuRatio;
+  const mgmtRam = demand.ramGB / set.mgmtRamRatio;
+  const freeCores = Math.floor(cores - mgmtCores);
+  return {
+    set,
+    hosts,
+    cores,
+    ram,
+    demand,
+    mgmtCores,
+    mgmtRam,
+    freeCores,
+    workloadVcpu: Math.max(0, freeCores * set.workloadCpuRatio),
+    freeRam: Math.floor(ram - mgmtRam),
+    freeTB: (m.totalStorageTB || 0) - demand.storageGB / 1024,
+    totalTB: m.totalStorageTB || 0,
+  };
+}
+
+/** "Capacity left for workloads" card on the Sizing page for consolidated designs. */
+function consolidatedCapacityCard({ jsx: e, sizing }) {
+  const view = activeView();
+  if (!sizing || !isConsolidated(view)) return null;
+  const c = consolidatedCapacity(sizing, view.managementDomain);
+  const stored = (view.managementDomain && view.managementDomain.consolidatedCapacity) || {};
   const tone = (free, total) =>
     free <= 0 ? "text-red-400" : free < total * 0.2 ? "text-blueprint-amber" : "text-blueprint-white";
   const stat = (label, value, sub, cls) =>
@@ -542,6 +596,34 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
       },
       label,
     );
+  const field = (key, label, suffix) =>
+    e.jsxs(
+      "label",
+      {
+        className: "block text-xs text-blueprint-text-secondary",
+        children: [
+          label,
+          e.jsxs("span", {
+            className: "flex items-center gap-1 mt-1",
+            children: [
+              e.jsx("input", {
+                type: "number",
+                min: CAPACITY_LIMITS[key][0],
+                max: CAPACITY_LIMITS[key][1],
+                step: 0.5,
+                value: stored[key] ?? CAPACITY_DEFAULTS[key],
+                onChange: (ev) => setCapacity(key, ev.target.value === "" ? "" : Number(ev.target.value)),
+                "data-testid": `capacity-${key}`,
+                className: "bp-input w-20 text-sm",
+              }),
+              e.jsx("span", { className: "text-blueprint-text-dim", children: suffix }),
+            ],
+          }),
+        ],
+      },
+      key,
+    );
+  const s = c.set;
   return e.jsxs("div", {
     className: "bp-card p-6 mb-6",
     "data-testid": "consolidated-capacity",
@@ -552,36 +634,44 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
       }),
       e.jsx("p", {
         className: "text-sm text-blueprint-text-dim mb-4",
-        children: `Management domain after N+1 (${hosts > 1 ? `${hosts - 1} of ${hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances reserved 1:1 (${demand.vcpu} vCPU, ${demand.ramGB} GB RAM, ${(demand.storageGB / 1024).toFixed(1)} TB).`,
+        children: `Management domain after N+1 (${c.hosts > 1 ? `${c.hosts - 1} of ${c.hosts} hosts` : "needs at least 2 hosts"}), minus management VMs and appliances (${c.demand.vcpu} vCPU at ${s.mgmtCpuRatio}:1 = ${Math.ceil(c.mgmtCores)} cores, ${c.demand.ramGB} GB RAM at ${s.mgmtRamRatio}:1, ${(c.demand.storageGB / 1024).toFixed(1)} TB).`,
+      }),
+      e.jsx("div", {
+        className: "flex flex-wrap gap-6 mb-4",
+        children: [
+          field("mgmtCpuRatio", "Management CPU oversubscription", ": 1"),
+          field("mgmtRamRatio", "Management memory oversubscription", ": 1"),
+          field("workloadCpuRatio", "Workload vCPU per core", ": 1"),
+        ],
       }),
       e.jsx("div", {
         className: "grid grid-cols-1 md:grid-cols-4 gap-4",
         children: [
           stat(
             "Physical cores",
-            freeCores.toLocaleString(),
-            `of ${Math.floor(cores)} after N+1`,
-            tone(freeCores, cores),
+            c.freeCores.toLocaleString(),
+            `of ${Math.floor(c.cores)} after N+1`,
+            tone(c.freeCores, c.cores),
           ),
           stat(
-            "Workload vCPU at 4:1",
-            Math.max(0, freeCores * 4).toLocaleString(),
+            `Workload vCPU at ${s.workloadCpuRatio}:1`,
+            c.workloadVcpu.toLocaleString(),
             "planning ratio, adjust to your policy",
-            tone(freeCores, cores),
+            tone(c.freeCores, c.cores),
           ),
           stat(
             "RAM",
-            `${freeRam.toLocaleString()} GB`,
-            `of ${Math.floor(ram).toLocaleString()} GB after N+1`,
-            tone(freeRam, ram),
+            `${c.freeRam.toLocaleString()} GB`,
+            `of ${Math.floor(c.ram).toLocaleString()} GB after N+1`,
+            tone(c.freeRam, c.ram),
           ),
-          stat(
-            "Storage",
-            `${freeTB.toFixed(1)} TB`,
-            "usable, after management VMs",
-            tone(freeTB, m.totalStorageTB || 0),
-          ),
+          stat("Storage", `${c.freeTB.toFixed(1)} TB`, "usable, after management VMs", tone(c.freeTB, c.totalTB)),
         ],
+      }),
+      e.jsx("p", {
+        className: "text-xs text-blueprint-text-dim mt-3",
+        children:
+          "Management oversubscription defaults to 1:1, as in the workbook tab Management Domain Sizing. Its guidance calls 2:1 enough for most management domains: monitor and add hosts if management performance suffers. Storage is not reduced for vSAN rebuild reserve or growth.",
       }),
     ],
   });
@@ -649,6 +739,7 @@ const api = {
   consolidatedWldNotice,
   vksDomains,
   consolidatedCapacityCard,
+  consolidatedCapacity,
   consolidatedDecisions,
   validationIssues: (t) => [
     ...storageNetworkIssues(t),
