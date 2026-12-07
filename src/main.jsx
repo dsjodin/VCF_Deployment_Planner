@@ -1,4 +1,5 @@
 import { vcfx } from "./vcfx/runtime.js";
+import { vcenterStorageGB } from "./vcfx/vcenter.js";
 import logoUrl from "./assets/logo.svg";
 const __vite__mapDeps = (
   i,
@@ -28803,6 +28804,8 @@ function ku(t, e) {
         storageGB: r.storageGB,
       };
     }
+    // vCenter disk follows the form factor and storage size the bring-up JSON deploys.
+    if (s === "vCenterServer") n[s].storageGB = vcenterStorageGB(a && typeof a == "object" ? a : undefined);
   }
   return n;
 }

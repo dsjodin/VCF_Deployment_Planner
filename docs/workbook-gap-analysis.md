@@ -65,7 +65,7 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Proxy för depot (protokoll, FQDN, port, autentisering) | Deploy Management Domain 14–20 | Inga fält. Ingår inte i bring-up-JSON:en, sätts i VCF Installer | Saknas, påverkar inte exporten | API-dokumentation |
 | Återanvänd befintlig VCF Operations, vCenter, VCF Automation | Deploy Management Domain 31–34 | Existing fleet finns. Befintlig vCenter/Operations bara i brownfield-validering | Delvis | Kod |
 | Deployment model (simple/HA) och storlek | Deploy Management Domain 39–40 | Finns (`operationsAndAutomation.deploymentModel`, storlek per komponent) | Finns | Kod |
-| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. Management-vCenter: storleken väljs under Management VMs och sparas nu i designen. Bring-up-JSON:en skriver samma storlek som sizingen räknar med (default medium, tidigare fast `small`; extra-large blir `xlarge`). `storageSize` är fortfarande fast `lstorage` | Åtgärdad för vCenter | Kod + API-dokumentation |
+| Appliance-storlekar via API (VCF Ops, Cloud Proxy, vCenter, NSX) | Deploy Management Domain 317–328 | Finns delvis. Management-vCenter: storleken väljs under Management VMs och sparas nu i designen. Bring-up-JSON:en skriver samma storlek som sizingen räknar med (default medium, tidigare fast `small`; extra-large blir `xlarge`). Storage size (Default, lstorage, xlstorage) väljs bredvid storleken. Utan val blir det `lstorage`, som exporten alltid har skrivit, och Default utelämnar fältet. Sizingen räknar nu vCenter-disken från workbookens tabell (Static Reference Tables 48–73) i stället för default-disken, så management-vCenter blir 2233 GB i stället för 915 GB vid medium. WLD-vCenter räknas som förut | Åtgärdad för vCenter | Kod + API-dokumentation |
 
 ## 5. Day-N och post-deploy
 
@@ -100,4 +100,5 @@ Kvar att göra för consolidated:
 - `src/vcfx/runtime.js`: logiken för NFS-nätet och consolidated-läget.
 - Anropen `vcfx.<namn>` ligger i sidorna där de används, till exempel `src/components/NetworkConfig.jsx`, `src/components/DomainEditor.jsx` och `src/lib/bringupJsonExport.jsx`.
 - `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.
+- `src/vcfx/vcenter.js`: management-vCenterns storage size och disk per storlek (workbookens tabell).
 - `src/vcfx/vcfServices.js`: IP-intervallen för VCF Management Services och VCF Automation samt interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).

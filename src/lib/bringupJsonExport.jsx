@@ -1,4 +1,5 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { vcenterStorageSize } from "../vcfx/vcenter.js";
 import { automationInternalCidr, automationIpPool, vcfmsInternalCidr, vcfmsIpv4Pool } from "../vcfx/vcfServices.js";
 import { bringupDvsSpecs as vdsDvsSpecs, bringupNetworkSpecs as vdsNetworkSpecs } from "../vcfx/vds.js";
 import { aF as x, b as I, k as D } from "../main.jsx";
@@ -100,7 +101,10 @@ function G(e, n, t) {
     vmSize: vcenterVmSize(e),
     useExistingDeployment: false,
     ssoDomain: "vsphere.local",
-    storageSize: "lstorage",
+    // Left out for the default disk, as the API does.
+    ...(vcenterStorageSize(e.managementVMRequirements && e.managementVMRequirements.vCenterServer) === "default"
+      ? {}
+      : { storageSize: vcenterStorageSize(e.managementVMRequirements && e.managementVMRequirements.vCenterServer) }),
   };
 }
 function J(e, n) {

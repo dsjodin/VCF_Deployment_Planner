@@ -9,6 +9,7 @@ import {
   AUTOMATION_MIN_IPS,
   automationRange,
 } from "../vcfx/vcfServices.js";
+import { VCENTER_STORAGE_SIZES, vcenterStorageGB, vcenterStorageSize } from "../vcfx/vcenter.js";
 import {
   z as _Component6,
   aj as tt,
@@ -2336,6 +2337,7 @@ function _Component8({ embedded: l } = {}) {
       i[G] = {
         ...M,
         formFactor: C,
+        ...(G === "vCenterServer" ? { storageSize: vcenterStorageSize(te) } : {}),
       };
     }
     return i;
@@ -2598,6 +2600,8 @@ function _Component8({ embedded: l } = {}) {
           }
         }
       }
+      if (s === "vCenterServer" && (a.formFactor || a.storageSize))
+        T[s] = { ...T[s], storageGB: vcenterStorageGB(T[s]) };
       const te = Z.getState().design;
       const C = te.managementVMRequirements;
       const Q = {
@@ -2624,6 +2628,7 @@ function _Component8({ embedded: l } = {}) {
           ? {
               ...y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
               formFactor: T.vCenterServer.formFactor || "medium",
+              storageSize: vcenterStorageSize(T.vCenterServer),
             }
           : y(T.vCenterServer, C == null ? undefined : C.vCenterServer, false),
         nsxManagers: _
@@ -2976,11 +2981,39 @@ function _Component8({ embedded: l } = {}) {
                                       </option>
                                     ))}
                                   </select>
+                                  {s === "vCenterServer" && (
+                                    <>
+                                      <label className="text-sm font-medium text-blueprint-text-secondary">
+                                        Storage Size:
+                                      </label>
+                                      <select
+                                        value={vcenterStorageSize(i)}
+                                        onChange={(y) =>
+                                          P(s, {
+                                            storageSize: y.target.value,
+                                          })
+                                        }
+                                        data-testid="vcenter-storage-size"
+                                        className="bp-input px-3 py-1.5 text-sm"
+                                      >
+                                        {VCENTER_STORAGE_SIZES.map((y) => (
+                                          <option value={y.id} key={y.id}>
+                                            {y.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </>
+                                  )}
                                   {a.formFactors && i.formFactor && (
                                     <span className="text-sm text-blueprint-text-dim">
                                       {(te = a.formFactors[i.formFactor]) == null ? undefined : te.vcpu} vCPU,{" "}
                                       {(C = a.formFactors[i.formFactor]) == null ? undefined : C.memoryGB} GB RAM,{" "}
-                                      {(Q = a.formFactors[i.formFactor]) == null ? undefined : Q.storageGB} GB Storage
+                                      {s === "vCenterServer"
+                                        ? vcenterStorageGB(i)
+                                        : (Q = a.formFactors[i.formFactor]) == null
+                                          ? undefined
+                                          : Q.storageGB}{" "}
+                                      GB Storage
                                     </span>
                                   )}
                                 </div>
