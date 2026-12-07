@@ -1,12 +1,13 @@
 # Gap-analys: Broadcoms Planning and Preparation Workbook mot vcfdesign
 
-Jämförelsen gäller *VCF 9.1.1/9.1.2 Planning and Preparation Workbook* (v1.9.1.200) mot den fångade vcfdesign-builden i `source/www`. Flik och rad anger var i workbooken uppgiften finns.
+Jämförelsen gäller *VCF 9.1.1/9.1.2 Planning and Preparation Workbook* (v1.9.1.200) mot den fångade vcfdesign-builden i `source/www`, och kolumnen vcfdesign beskriver läget i forken (`src/`). Flik och rad anger var i workbooken uppgiften finns.
 
 Status:
 
 - **Saknas**: vcfdesign har ingen motsvarighet.
 - **Delvis**: något finns, men inte det workbooken frågar efter.
-- **Åtgärdad**: fixad i den här omgången, logiken ligger i `src/vcfx/runtime.js`.
+- **Vilande**: medvetet bortprioriterad tills vidare, se `TODO.md`.
+- **Åtgärdad**: fixad i forken. Logiken ligger i `src/vcfx/`, se *Hur ändringarna är byggda* nedan.
 
 Verifiering:
 
@@ -15,7 +16,15 @@ Verifiering:
 
 ## Sammanfattning
 
-De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan vcfdesign hade en hårdkodad vDS med två uplinks i bring-up-exporten. Det ledde till att bring-up-JSON:en bara fungerade för den enklaste nätdesignen. vDS-layouten för management-domänen, NFS-nätet och consolidated-läget är nu åtgärdade. Övriga punkter är listade nedan i ungefärlig prioritetsordning.
+De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafiktyp med portgroup, teaming och uplink-mappning över upp till tre vDS, medan vcfdesign hade en hårdkodad vDS med två uplinks i bring-up-exporten. Det ledde till att bring-up-JSON:en bara fungerade för den enklaste nätdesignen. vDS-layouten för management- och workload-domänerna, NFS-nätet och consolidated-läget är nu åtgärdade. Därefter har följande kommit till:
+- WLD-exporten mot SDDC Manager API.
+- IP-intervallen för VCF Management Services och VCF Automation.
+- Datastore-namn och vCenter-storlek.
+- De obligatoriska 9.1-komponenterna.
+- Rack per hall.
+- Lastbalanseraren för VCF Operations HA.
+
+Det som återstår är framför allt IPv6, FC som principal storage, vSAN data-in-transit, DHCP för Host Overlay och VPC-gatewayens nät. De är vilande på beslut, se `TODO.md`. Övriga punkter är listade nedan i ungefärlig prioritetsordning.
 
 ## 1. Storage och storage-nät
 
@@ -26,8 +35,8 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | NFS-nät för WLD (network pool) | Configure Management Domain 351, Deploy Workload Domain 79 | Saknades helt på WLD-nätsidan. Nu finns NFS-kort per WLD | Åtgärdad | Kod + Playwright |
 | Hosttabellen på Domains & Clusters följer principal storage och domänens nät | Deploy Management Domain 145–150, Deploy Workload Domain 79 | Storage-kolumnen ("NFS IP") och gateway-raden hämtades från vSAN-nätet även med NFS. WLD:ns hosttabell visade management-domänens nät och skrev gateway-ändringar dit. Nu används NFS-nätet för NFS (med hänvisning till Network-sidan om det saknas) och WLD:ns egna nät från WLD Network | Åtgärdad | Kod + Playwright |
 | Bring-up-JSON för NFS-principal storage | Deploy Management Domain 211–213 | Exporten skrev alltid `vsanSpec`. Nu `nfsDatastoreSpec` och `NFS` i `networkSpecs` och `dvsSpecs` | Åtgärdad | Kod + Playwright |
-| Bring-up-JSON för FC-principal storage | Deploy Management Domain 204–213 | Exporten skriver `vsanSpec` även för FC | Saknas, bortprioriterad tills vidare | Kod. Exakt FC-schema för VCF Installer ej verifierat |
-| vSAN data-in-transit-kryptering, rekey-läge och intervall | Deploy Management Domain 60, 208–210 | Inga fält | Saknas | Ej hittad |
+| Bring-up-JSON för FC-principal storage | Deploy Management Domain 204–213 | Exporten skriver `vsanSpec` även för FC | Saknas, vilande | Kod. Exakt FC-schema för VCF Installer ej verifierat |
+| vSAN data-in-transit-kryptering, rekey-läge och intervall | Deploy Management Domain 60, 208–210 | Inga fält | Saknas, vilande | Ej hittad |
 | Auto-claim av HCL-inkompatibla diskar | Deploy Management Domain 61 | Inga fält | Saknas | Ej hittad |
 | vSAN Storage Client- och vSAN storage cluster-nät (vSAN Max) | Deploy Workload Domain 105–127, Deploy Cluster 71–93 | Nämns bara i text i HLD och licensiering | Saknas | Kod |
 | Datastore-namn | Deploy Management Domain 207 | Fältet Datastore Name per kluster för vSAN och NFS (FC hade redan ett). Tomt fält ger det genererade namnet (`<prefix>-cl01-ds-vsan01` / `-nfs01` / `-fc01`). Namnet skrivs till bring-up-JSON:en och WLD-exporten (där FC-namnet tidigare tappades). Excel-importens datastore-namn sparas. Validering: fel vid samma namn på två kluster i en domän, varning vid över 42 tecken eller `% / \` | Åtgärdad | Kod + Playwright |
@@ -53,10 +62,10 @@ De största luckorna gällde nätverk och vDS. Workbooken modellerar varje trafi
 | Tre management-nät: ESX, VM och VCF management | Deploy Management Domain 45–46, 105–119 | Management plus valfritt "Appliance Management" (blir `FLEET_MANAGEMENT` i exporten). VM management delar segment med ESX management | Delvis | Kod |
 | VCF Management Services IP Range (min 12, rek. 30 IP) | Deploy Management Domain 121–123 | Fälten för CIDR och undantagna adresser fanns, men exporten använde dem inte och skrev alltid .80–.89 (10 adresser, under minimum). Nu skrivs `vspClusterSpec.ipv4Pool` från fälten, med antal adresser i UI:t och validering (saknas, ogiltig, under 12, under 30, utanför management-nätet) | Åtgärdad | Kod + Playwright |
 | VCF Automation IP Range (4 aktiva + 1 vid rolling upgrade) | Deploy Management Domain 126–128 | Start- och slutadress i VCF Management Services-panelen på Management-sidan. Exporten skriver alla adresser i intervallet till `vcfAutomationSpec.ipPool` (utan intervall: de gamla platshållarna .50–.54). Validering: saknas, ogiltigt, färre än 5 adresser, utanför management-nätet, överlapp med VCFMS-intervallet eller med appliance-adresser. VCFMS-intervallet kontrolleras nu också mot appliance-adresser | Åtgärdad | Kod + Playwright |
-| IPv6 och dual stack för management, vMotion och storage | Deploy Management Domain 49–51, 100–144, Deploy Workload Domain 84–124 | Ingen IPv6 alls | Saknas | Ej hittad |
-| IP-tilldelning för Host Overlay (IP Pool eller DHCP) | Deploy Management Domain 154 | Bara pool | Delvis | Kod |
+| IPv6 och dual stack för management, vMotion och storage | Deploy Management Domain 49–51, 100–144, Deploy Workload Domain 84–124 | Ingen IPv6 alls | Saknas, vilande | Ej hittad |
+| IP-tilldelning för Host Overlay (IP Pool eller DHCP) | Deploy Management Domain 154 | Bara pool | Delvis, vilande | Kod |
 | Interna kluster-CIDR:er (198.18.0.0/15, 240.0.0.0/15, 250.0.0.0/15) | Deploy Management Domain 177, 190 | Valbara för VCF Management Services och VCF Automation på Management-sidan. Validering: samma CIDR för båda, eller överlapp med ett nät i designen | Åtgärdad | Kod + Playwright |
-| VPC Gateway Connectivity: VLAN och CIDR för Distributed Transit Gateway | Deploy Management Domain 53–54, 304–306 | Transit gateway finns på VPC-sidan | Delvis | Kod |
+| VPC Gateway Connectivity: VLAN och CIDR för Distributed Transit Gateway | Deploy Management Domain 53–54, 304–306 | Transit gateway finns på VPC-sidan | Delvis, vilande | Kod |
 
 ## 4. Deployment och befintliga komponenter
 
@@ -115,4 +124,8 @@ Kapacitetskortet följer workbookens flik Management Domain Sizing: CPU och RAM 
 - `src/vcfx/vds.js` och `src/components/VdsConfig.jsx`: vDS-layouten för management-domänen. Schemat följer VCF Installer API 9.1.1 (DvsSpec, LagSpec, TeamingSpec, SddcNetworkSpec) och Broadcoms exempel `domainSpec-sfo-m01-example02.json` med tre vDS.
 - `src/vcfx/wldExport.js`: export för workload-domäner till SDDC Manager API 9.1 (network pool, host commission, domain, extra kluster).
 - `src/vcfx/vcenter.js`: management-vCenterns storage size och disk per storlek (workbookens tabell).
-- `src/vcfx/vcfServices.js`: IP-intervallen för VCF Management Services och VCF Automation samt interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1).
+- `src/vcfx/vcfServices.js`: IP-intervallen för VCF Management Services och VCF Automation samt interna kluster-CIDR:er (VspClusterSpec och VcfAutomationSpec i API 9.1.1). Även reglerna för de obligatoriska 9.1-komponenterna och lastbalanseraren för VCF Operations HA (KB 442121).
+- `src/vcfx/datastore.js`: principal datastore-namn per kluster, standardnamn och validering.
+- `src/vcfx/racks.js`: racknamn per zon, rackid som behålls vid namnändring och hostlistan som Auto-Assign och placeringen i hosttabellen använder.
+
+Varje ändring verifieras med `npm run build`, `npm test` (smoke-test över fem designer) och ett Playwright-skript mot den byggda filen. Ändringar som rör bring-up-JSON:en jämförs dessutom fält för fält mot exporten före ändringen.
