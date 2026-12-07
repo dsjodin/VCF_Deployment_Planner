@@ -1,4 +1,5 @@
 import { vcfx } from "../vcfx/runtime.js";
+import { rackLabel } from "../vcfx/racks.js";
 import {
   j as D,
   C as SNn,
@@ -130727,7 +130728,7 @@ function KDn({ design: re, enterpriseConfig: Ce, onNodesEdgesReady: In }) {
             const Nt = ln.get(at.id) || [];
             gi.push({
               id: at.id,
-              name: `${Be.name} ${at.name}`,
+              name: `${Be.name} · ${rackLabel(at)}`,
               tor1: ((Fr = at.switchConfig) == null ? undefined : Fr.tor1) || "ToR 1",
               tor2: ((Sr = at.switchConfig) == null ? undefined : Sr.tor2) || "ToR 2",
               hosts: Nt,
