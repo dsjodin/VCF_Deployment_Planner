@@ -11,6 +11,7 @@ import { vdsIssues } from "./vds.js";
 import { wldAsDesign, wldPrefix } from "./wldExport.js";
 import { datastoreName, defaultDatastoreName, datastoreNameIssues } from "./datastore.js";
 import { vcfServicesIssues } from "./vcfServices.js";
+import { buildDecision } from "../texts/decisions.js";
 
 // ---------- storage helpers ----------------------------------------------------------------
 
@@ -699,24 +700,8 @@ function consolidatedCapacityCard({ jsx: e, sizing }) {
 function consolidatedDecisions(mgmt) {
   if (!isConsolidatedDomain(mgmt)) return [];
   return [
-    {
-      category: "compute",
-      decision: "Separate management and workload capacity in the consolidated cluster with vSphere resource pools",
-      rationale:
-        "Management appliances (vCenter, NSX Manager, SDDC Manager, VCF Operations, VCF Automation) share hosts with workloads. A management resource pool with high shares and a CPU/memory reservation that matches the management footprint protects the control plane under contention, while workloads run in their own pool.",
-      implications:
-        "Reservations must be updated when appliances are added or resized. Do not place workload VMs at the cluster root next to the resource pools, since siblings with different share levels give unpredictable results.",
-      decisionType: "Recommendation",
-    },
-    {
-      category: "network",
-      decision: "Connect workloads through NSX in the management domain (VPCs or segments on an NSX Edge cluster)",
-      rationale:
-        "In a consolidated design there is no workload domain NSX instance. Workload networking is built on the management domain NSX Manager with an NSX Edge cluster, as in the workbook tab Configure Management Domain (NSX Edge cluster, VPC configuration).",
-      implications:
-        "Edge sizing and uplink/BGP design must cover workload north-south traffic as well as management. Plan the move to dedicated workload domains if workload networking outgrows the shared Edge cluster.",
-      decisionType: "Recommendation",
-    },
+    buildDecision("compute.consolidated-resource-pools"),
+    buildDecision("network.consolidated-workload-networking"),
   ];
 }
 
