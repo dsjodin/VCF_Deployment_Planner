@@ -38,7 +38,7 @@ import {
   j as je,
   k as Ze,
   E as Ot,
-} from "../vendor/docx.js";
+} from "../texts/docxLocalized.js";
 import { c as zt } from "./nsxHelpers.jsx";
 import { a as le, g as ae } from "./clusterStorage.jsx";
 import {
@@ -102,6 +102,7 @@ import "./getFirewallRules.jsx";
 import { g as generateDesignDecisions } from "./designDecisionGenerator.jsx";
 import { localizeDecisions } from "../texts/decisions.js";
 import { label, setDocumentLanguage } from "../texts/documentLabels.js";
+import { markLocalized } from "../texts/documentTranslate.js";
 function mn(e) {
   var u;
   const t = e.networkConfig;
@@ -2569,7 +2570,10 @@ function prepareDocumentLanguage(design, metadata, decisions) {
   } catch {
     // A design the generator cannot read still exports; decisions without a template stay as written.
   }
-  return localizeDecisions(decisions, lang, generated);
+  const localized = localizeDecisions(decisions, lang, generated);
+  for (const d of localized || [])
+    for (const field of ["decision", "rationale", "implications"]) markLocalized(d[field]);
+  return localized;
 }
 async function Wn(e, t, a, o, r, c = "standard-hld", i = "all-instances", u = "callout", m) {
   var p;

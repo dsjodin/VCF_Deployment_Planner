@@ -1,4 +1,4 @@
-import { P as e, T as r, A as t } from "../vendor/docx.js";
+import { P as e, T as r, A as t } from "../texts/docxLocalized.js";
 import { W as n, i, j as o, k as s } from "./wordCommon.jsx";
 function l(a) {
   return `DRAFT — contains ${a} placeholder value${a === 1 ? "" : "s"}`;

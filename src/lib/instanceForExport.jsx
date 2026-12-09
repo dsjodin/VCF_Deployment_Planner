@@ -11,7 +11,7 @@ import {
   aW as Ia,
   aX as Oa,
 } from "../main.jsx";
-import { P as Lt, H as rn, T as Xa, W as Ga } from "../vendor/docx.js";
+import { P as Lt, H as rn, T as Xa, W as Ga } from "../texts/docxLocalized.js";
 import { W as bt, e as Wn, d as Ya, b as Va } from "./wordCommon.jsx";
 function Ft(e, t, n = 2) {
   const a = e * n;

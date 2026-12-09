@@ -1,4 +1,4 @@
-import { P as c, H as i, W as f, T as z } from "../vendor/docx.js";
+import { P as c, H as i, W as f, T as z } from "../texts/docxLocalized.js";
 import { g as y, P as b, a as C, T as F } from "./getFirewallRules.jsx";
 import { b as H, aY as v, aZ as D, Y as _, Z as W } from "../main.jsx";
 import { c as s, W as r, d as w, b as p, a as l, e as m } from "./wordCommon.jsx";
