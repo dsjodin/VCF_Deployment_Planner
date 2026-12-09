@@ -19,7 +19,8 @@ import {
   al as pe,
   am as qe,
 } from "../main.jsx";
-import { j as we, k as Ae, P as C, T as G, W as E, H as p } from "../vendor/docx.js";
+import { j as we, k as Ae, P as C, T as G, W as E, H as p } from "../texts/docxLocalized.js";
+import { withDocumentLanguage } from "../texts/documentLabels.js";
 import { g as ne } from "./clusterStorage.jsx";
 import {
   n as Se,
@@ -60,6 +61,9 @@ import "../vendor/reactflow.js";
 import "../vendor/icons.js";
 import "../vendor/cjs-helpers.js";
 async function vt(e, o, t, r, a = "all-instances", s) {
+  return withDocumentLanguage(r, () => buildAndSaveLLD(e, o, t, r, a, s));
+}
+async function buildAndSaveLLD(e, o, t, r, a, s) {
   try {
     const c = await He(e, o, a);
     const f = await Me(e, t, r);
@@ -112,6 +116,9 @@ async function vt(e, o, t, r, a = "all-instances", s) {
   }
 }
 async function Gt(e, o, t, r, a = "all-instances") {
+  return withDocumentLanguage(r, () => buildLLDBlob(e, o, t, r, a));
+}
+async function buildLLDBlob(e, o, t, r, a) {
   const s = await He(e, o, a);
   const c = new we({
     features: {

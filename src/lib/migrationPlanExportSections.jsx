@@ -1,4 +1,4 @@
-import { H as p, P as f, W as w } from "../vendor/docx.js";
+import { H as p, P as f, W as w } from "../texts/docxLocalized.js";
 import { c as C, a as c, W as i, b as u, d as b } from "./wordCommon.jsx";
 const M = {
   cold: "Cold",

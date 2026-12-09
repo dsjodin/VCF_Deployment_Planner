@@ -2,6 +2,7 @@
 // the same placeholders. Run with `npm run test:texts` (also part of `npm test`).
 import { DECISION_TEXTS, DECISION_TERMS } from "../src/texts/decisionCatalog.js";
 import { DOCUMENT_LABELS } from "../src/texts/documentLabels.js";
+import { DOCUMENT_TEXTS } from "../src/texts/documentTexts.js";
 
 const LANGS = ["en", "sv"];
 const problems = [];
@@ -30,6 +31,8 @@ for (const [id, entry] of Object.entries(DECISION_TEXTS)) {
 }
 for (const [id, entry] of Object.entries(DECISION_TERMS)) checkEntry(`term ${id}`, entry);
 for (const [id, entry] of Object.entries(DOCUMENT_LABELS)) checkEntry(`label ${id}`, entry);
+// Document texts are keyed by their English text.
+for (const [en, sv] of Object.entries(DOCUMENT_TEXTS)) checkEntry(`document text "${en.slice(0, 60)}"`, { en, sv });
 
 const count = Object.keys(DECISION_TEXTS).length + Object.keys(DECISION_TERMS).length;
 if (problems.length) {
@@ -37,4 +40,6 @@ if (problems.length) {
   console.log(`FAIL texts: ${problems.length} problem(s)`);
   process.exit(1);
 }
-console.log(`ok   texts (${count} decision texts and terms, ${Object.keys(DOCUMENT_LABELS).length} labels)`);
+console.log(
+  `ok   texts (${count} decision texts and terms, ${Object.keys(DOCUMENT_LABELS).length} labels, ${Object.keys(DOCUMENT_TEXTS).length} document texts)`,
+);
