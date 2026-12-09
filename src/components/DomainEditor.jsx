@@ -1,68 +1,82 @@
 import { vcfx } from "../vcfx/runtime.js";
-import { j as e } from "../vendor/reactflow.js";
+import { j as jsxRuntime } from "../vendor/reactflow.js";
 import {
-  a as T,
-  i as Rt,
-  e as zt,
-  C as Ve,
-  g as Ot,
-  D as kt,
-  b as Et,
-  V as Te,
-  c as It,
-  N as De,
-  d as Wt,
-  S as Ke,
-  L as _Component8,
-  f as Ht,
-  h as Vt,
-  j as Kt,
-  k as Lt,
+  a as useDesignStore,
+  i as supportsClusterOrigin,
+  e as clusterOriginOrDefault,
+  C as CLUSTER_ORIGIN_LABELS,
+  g as defaultManagementComponents,
+  D as DEFAULT_DNS_DOMAIN,
+  b as isVcf91,
+  V as VCENTER_SIZES,
+  c as applyVcenterSize,
+  N as NSX_MANAGER_SIZES,
+  d as applyNsxManagerSize,
+  S as SUPERVISOR_CONTROL_PLANE_SIZES,
+  L as Link,
+  f as useActiveInstance,
+  h as useFleetEnabled,
+  j as useEnterpriseConfig,
+  k as dnsDomainOf,
 } from "../main.jsx";
 import {
-  ar as Le,
-  e as $e,
-  g as _Component,
-  F as Xt,
-  r as I,
-  T as _Component2,
-  q as Be,
-  ab as _Component3,
-  C as Ne,
-  W as Oe,
-  N as Zt,
-  ai as _e,
-  z as At,
-  I as Yt,
-  aK as Qt,
-  v as Jt,
-  aC as Ut,
-  d as _Component1,
+  ar as Database,
+  e as Plus,
+  g as Trash2,
+  F as FlaskConical,
+  r as React,
+  T as TriangleAlert,
+  q as Server,
+  ab as ChevronUp,
+  C as ChevronDown,
+  W as WandSparkles,
+  N as Network,
+  ai as Shield,
+  z as Layers,
+  I as Container,
+  aK as Boxes,
+  v as Settings,
+  aC as ExternalLink,
+  d as Cloud,
 } from "../vendor/icons.js";
-import { V as Ie, O as J, M as Tt, E as Dt, S as Mt } from "./StorageClusterPanel.jsx";
-import { g as le, h as Xe } from "../lib/clusterStorage.jsx";
-import { p as es, i as Ze, c as Ye } from "../lib/hostAutofill.jsx";
+import {
+  V as VsanEsaBadge,
+  O as CustomValueNote,
+  M as MemoryTieringSettings,
+  E as ClusterHostTable,
+  S as StorageClusterList,
+} from "./StorageClusterPanel.jsx";
+import { g as clusterStorageType, h as hasOwnStorageType } from "../lib/clusterStorage.jsx";
+import { p as parseCidrBase, i as isValidIpv4, c as defaultGatewayFor } from "../lib/hostAutofill.jsx";
 import "../vendor/cjs-helpers.js";
-function Ft({ clusterId: s, origin: f, onChange: m }) {
-  const p = T((g) => g.design.version);
-  const G = T((g) => g.design.posture);
-  if (!Rt(p, G)) {
+function ClusterOriginSelect({ clusterId, origin, onChange }) {
+  const version = useDesignStore((state) => state.design.version);
+  const posture = useDesignStore((state) => state.design.posture);
+  if (!supportsClusterOrigin(version, posture)) {
     return null;
   }
-  const h = zt(f);
+  const effectiveOrigin = clusterOriginOrDefault(origin);
   return (
     <div>
-      <label htmlFor={`cluster-origin-${s}`} className="block text-sm font-medium text-blueprint-text-secondary mb-1">
+      <label
+        htmlFor={`cluster-origin-${clusterId}`}
+        className="block text-sm font-medium text-blueprint-text-secondary mb-1"
+      >
         Cluster Origin
       </label>
-      <select id={`cluster-origin-${s}`} value={h} onChange={(g) => m(g.target.value)} className="bp-input w-full">
-        {Object.keys(Ve).map((g) => (
-          <option value={g} key={g}>
-            {Ve[g]}
+      <select
+        id={`cluster-origin-${clusterId}`}
+        value={effectiveOrigin}
+        onChange={(event) => onChange(event.target.value)}
+        className="bp-input w-full"
+      >
+        {Object.keys(CLUSTER_ORIGIN_LABELS).map((originKey) => (
+          <option value={originKey} key={originKey}>
+            {CLUSTER_ORIGIN_LABELS[originKey]}
           </option>
         ))}
       </select>
-      {h === "imported" && (
+      {effectiveOrigin === "imported" && (
         <p className="mt-1 text-xs text-blueprint-text-secondary">
           Host add/remove for this cluster stays in the native vSphere Client.
         </p>
@@ -70,9 +84,9 @@ function Ft({ clusterId: s, origin: f, onChange: m }) {
     </div>
   );
 }
-const Qe = [0, 1, 2, 3];
-function ts(s) {
-  const m = s
+const ADDITIONAL_STORAGE_FTT_OPTIONS = [0, 1, 2, 3];
+function additionalStorageHint(primaryStorageType) {
+  const protocol = primaryStorageType
     ? {
         "fc-vmfs": "FC",
         nfs: "NFS",
@@ -80,34 +94,34 @@ function ts(s) {
         fcoe: "FCoE",
         "nvme-tcp": "NVMe-oTCP",
         "nvme-fc": "NVMe-oFC",
-      }[s]
+      }[primaryStorageType]
     : undefined;
-  if (m) {
-    return `Production ${m} clusters usually mount several datastores — add each additional one here.`;
+  if (protocol) {
+    return `Production ${protocol} clusters usually mount several datastores — add each additional one here.`;
   } else {
     return "A cluster can have more than one datastore — add each additional datastore (e.g. a second FC or NFS datastore) here.";
   }
 }
-function Pt({
-  clusterId: s,
-  additionalStorage: f,
-  onAdd: m,
-  onUpdate: p,
-  onRemove: G,
-  accentColor: h = "blueprint-cyan",
-  primaryStorageType: g,
+function AdditionalStorageList({
+  clusterId,
+  additionalStorage,
+  onAdd,
+  onUpdate,
+  onRemove,
+  accentColor = "blueprint-cyan",
+  primaryStorageType,
 }) {
-  if (f.length === 0) {
+  if (additionalStorage.length === 0) {
     return (
       <div className="mt-4 pt-3 border-t border-blueprint-border/50">
         <button
-          onClick={m}
-          className={`flex items-center gap-2 px-3 py-1.5 text-xs bg-${h}/10 text-${h} border border-${h}/30 rounded-sm hover:bg-${h}/20 transition-colors`}
+          onClick={onAdd}
+          className={`flex items-center gap-2 px-3 py-1.5 text-xs bg-${accentColor}/10 text-${accentColor} border border-${accentColor}/30 rounded-sm hover:bg-${accentColor}/20 transition-colors`}
         >
-          <Le size={14} />
+          <Database size={14} />
           Add Additional Storage
         </button>
-        <p className="mt-1.5 text-xs text-blueprint-text-dim">{ts(g)}</p>
+        <p className="mt-1.5 text-xs text-blueprint-text-dim">{additionalStorageHint(primaryStorageType)}</p>
       </div>
     );
   } else {
@@ -115,44 +129,46 @@ function Pt({
       <div className="mt-4 pt-3 border-t border-blueprint-border/50">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <Le size={14} className={`text-${h}`} />
+            <Database size={14} className={`text-${accentColor}`} />
             <span className="text-sm font-medium text-blueprint-text-secondary">Additional Storage</span>
-            <span className={`px-1.5 py-0.5 text-xs bg-${h}/20 text-${h} rounded-sm`}>{f.length}</span>
+            <span className={`px-1.5 py-0.5 text-xs bg-${accentColor}/20 text-${accentColor} rounded-sm`}>
+              {additionalStorage.length}
+            </span>
           </div>
           <button
-            onClick={m}
-            className={`flex items-center gap-1 px-2 py-1 text-xs bg-${h}/10 text-${h} border border-${h}/30 rounded-sm hover:bg-${h}/20 transition-colors`}
+            onClick={onAdd}
+            className={`flex items-center gap-1 px-2 py-1 text-xs bg-${accentColor}/10 text-${accentColor} border border-${accentColor}/30 rounded-sm hover:bg-${accentColor}/20 transition-colors`}
           >
-            <$e size={12} />
+            <Plus size={12} />
             Add
           </button>
         </div>
         <div className="space-y-3">
-          {f.map((b, A) => (
+          {additionalStorage.map((storage, index) => (
             <div
               className="border border-blueprint-border/50 rounded-lg p-3 bg-blueprint-bg-hover/50"
-              key={`${s}-additional-${A}`}
+              key={`${clusterId}-additional-${index}`}
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-medium text-blueprint-text-dim uppercase tracking-wider">
-                  Additional Storage #{A + 1}
+                  Additional Storage #{index + 1}
                 </span>
                 <button
-                  onClick={() => G(A)}
+                  onClick={() => onRemove(index)}
                   className="p-1 text-blueprint-text-dim hover:text-blueprint-amber transition-colors"
                   title="Remove storage"
                 >
-                  <_Component size={14} />
+                  <Trash2 size={14} />
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Storage Type</label>
                   <select
-                    value={b.type}
-                    onChange={(d) =>
-                      p(A, {
-                        type: d.target.value,
+                    value={storage.type}
+                    onChange={(event) =>
+                      onUpdate(index, {
+                        type: event.target.value,
                       })
                     }
                     className="bp-input w-full text-sm"
@@ -172,49 +188,51 @@ function Pt({
                   <input
                     type="number"
                     min={1}
-                    onFocus={(d) => d.target.select()}
-                    value={b.capacityTB}
-                    onChange={(d) =>
-                      p(A, {
-                        capacityTB: parseInt(d.target.value) || 1,
+                    onFocus={(event) => event.target.select()}
+                    value={storage.capacityTB}
+                    onChange={(event) =>
+                      onUpdate(index, {
+                        capacityTB: parseInt(event.target.value) || 1,
                       })
                     }
                     className="bp-input w-full text-sm"
                   />
                 </div>
-                {(b.type === "vsan-osa" || b.type === "vsan-esa") && (
+                {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                   <div>
                     <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                       Failures to Tolerate
                     </label>
                     <select
-                      value={b.ftt}
-                      onChange={(d) =>
-                        p(A, {
-                          ftt: parseInt(d.target.value),
+                      value={storage.ftt}
+                      onChange={(event) =>
+                        onUpdate(index, {
+                          ftt: parseInt(event.target.value),
                         })
                       }
                       className="bp-input w-full text-sm"
                     >
-                      {b.ftt !== undefined && Number.isFinite(b.ftt) && !Qe.includes(b.ftt) && (
-                        <option value={b.ftt}>FTT={b.ftt} (imported)</option>
-                      )}
-                      {Qe.map((d) => (
-                        <option value={d} key={d}>
-                          FTT={d}
+                      {storage.ftt !== undefined &&
+                        Number.isFinite(storage.ftt) &&
+                        !ADDITIONAL_STORAGE_FTT_OPTIONS.includes(storage.ftt) && (
+                          <option value={storage.ftt}>FTT={storage.ftt} (imported)</option>
+                        )}
+                      {ADDITIONAL_STORAGE_FTT_OPTIONS.map((ftt) => (
+                        <option value={ftt} key={ftt}>
+                          FTT={ftt}
                         </option>
                       ))}
                     </select>
                   </div>
                 )}
-                {(b.type === "vsan-osa" || b.type === "vsan-esa") && (
+                {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                   <div>
                     <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">RAID Type</label>
                     <select
-                      value={b.raidType}
-                      onChange={(d) =>
-                        p(A, {
-                          raidType: d.target.value,
+                      value={storage.raidType}
+                      onChange={(event) =>
+                        onUpdate(index, {
+                          raidType: event.target.value,
                         })
                       }
                       className="bp-input w-full text-sm"
@@ -223,21 +241,21 @@ function Pt({
                       <option value="raid5">RAID-5 (Erasure Coding)</option>
                       <option value="raid6">RAID-6 (Erasure Coding)</option>
                     </select>
-                    <Ie storage={b} />
+                    <VsanEsaBadge storage={storage} />
                   </div>
                 )}
-                {b.type === "nfs" && (
-                  <e.Fragment>
+                {storage.type === "nfs" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         NFS Version
                       </label>
                       <select
-                        value={b.nfsVersion || "v3"}
-                        onChange={(d) =>
-                          p(A, {
-                            nfsVersion: d.target.value,
-                            ...(d.target.value === "v3"
+                        value={storage.nfsVersion || "v3"}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nfsVersion: event.target.value,
+                            ...(event.target.value === "v3"
                               ? {
                                   nfsMultipathEnabled: false,
                                   nfsKerberosEnabled: false,
@@ -257,10 +275,10 @@ function Pt({
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">NFS Server</label>
                       <input
                         type="text"
-                        value={b.nfsServer || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nfsServer: d.target.value,
+                        value={storage.nfsServer || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nfsServer: event.target.value,
                           })
                         }
                         placeholder="192.168.1.100"
@@ -273,26 +291,26 @@ function Pt({
                       </label>
                       <input
                         type="text"
-                        value={b.nfsExportPath || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nfsExportPath: d.target.value,
+                        value={storage.nfsExportPath || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nfsExportPath: event.target.value,
                           })
                         }
                         placeholder="/exports/datastore"
                         className="bp-input w-full text-sm"
                       />
                     </div>
-                    {b.nfsVersion === "v4.1" && (
-                      <e.Fragment>
+                    {storage.nfsVersion === "v4.1" && (
+                      <jsxRuntime.Fragment>
                         <div className="md:col-span-2">
                           <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={b.nfsMultipathEnabled || false}
-                              onChange={(d) =>
-                                p(A, {
-                                  nfsMultipathEnabled: d.target.checked,
+                              checked={storage.nfsMultipathEnabled || false}
+                              onChange={(event) =>
+                                onUpdate(index, {
+                                  nfsMultipathEnabled: event.target.checked,
                                 })
                               }
                               className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -304,10 +322,10 @@ function Pt({
                           <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                             <input
                               type="checkbox"
-                              checked={b.nfsKerberosEnabled || false}
-                              onChange={(d) =>
-                                p(A, {
-                                  nfsKerberosEnabled: d.target.checked,
+                              checked={storage.nfsKerberosEnabled || false}
+                              onChange={(event) =>
+                                onUpdate(index, {
+                                  nfsKerberosEnabled: event.target.checked,
                                 })
                               }
                               className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -315,18 +333,18 @@ function Pt({
                             Enable Kerberos Authentication
                           </label>
                         </div>
-                        {b.nfsKerberosEnabled && (
-                          <e.Fragment>
+                        {storage.nfsKerberosEnabled && (
+                          <jsxRuntime.Fragment>
                             <div>
                               <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                 Kerberos Realm
                               </label>
                               <input
                                 type="text"
-                                value={b.nfsKerberosRealm || ""}
-                                onChange={(d) =>
-                                  p(A, {
-                                    nfsKerberosRealm: d.target.value,
+                                value={storage.nfsKerberosRealm || ""}
+                                onChange={(event) =>
+                                  onUpdate(index, {
+                                    nfsKerberosRealm: event.target.value,
                                   })
                                 }
                                 placeholder="CORP.EXAMPLE.COM"
@@ -339,34 +357,34 @@ function Pt({
                               </label>
                               <input
                                 type="text"
-                                value={b.nfsKerberosKdc || ""}
-                                onChange={(d) =>
-                                  p(A, {
-                                    nfsKerberosKdc: d.target.value,
+                                value={storage.nfsKerberosKdc || ""}
+                                onChange={(event) =>
+                                  onUpdate(index, {
+                                    nfsKerberosKdc: event.target.value,
                                   })
                                 }
                                 placeholder="kdc.corp.example.com"
                                 className="bp-input w-full text-sm"
                               />
                             </div>
-                          </e.Fragment>
+                          </jsxRuntime.Fragment>
                         )}
-                      </e.Fragment>
+                      </jsxRuntime.Fragment>
                     )}
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
-                {b.type === "fc-vmfs" && (
-                  <e.Fragment>
+                {storage.type === "fc-vmfs" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         FC Datastore Name
                       </label>
                       <input
                         type="text"
-                        value={b.fcDatastoreName || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            fcDatastoreName: d.target.value,
+                        value={storage.fcDatastoreName || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            fcDatastoreName: event.target.value,
                           })
                         }
                         placeholder="vcf-fc-datastore-01"
@@ -379,30 +397,30 @@ function Pt({
                       </label>
                       <input
                         type="text"
-                        value={b.fcWwn || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            fcWwn: d.target.value,
+                        value={storage.fcWwn || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            fcWwn: event.target.value,
                           })
                         }
                         placeholder="50:00:09:72:08:00:00:01"
                         className="bp-input w-full text-sm"
                       />
                     </div>
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
-                {b.type === "iscsi" && (
-                  <e.Fragment>
+                {storage.type === "iscsi" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         Datastore Name
                       </label>
                       <input
                         type="text"
-                        value={b.iscsiDatastoreName || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            iscsiDatastoreName: d.target.value,
+                        value={storage.iscsiDatastoreName || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            iscsiDatastoreName: event.target.value,
                           })
                         }
                         placeholder="vcf-iscsi-ds-01"
@@ -415,10 +433,10 @@ function Pt({
                       </label>
                       <input
                         type="text"
-                        value={b.iscsiTargetIp || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            iscsiTargetIp: d.target.value,
+                        value={storage.iscsiTargetIp || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            iscsiTargetIp: event.target.value,
                           })
                         }
                         placeholder="10.0.100.50"
@@ -429,10 +447,10 @@ function Pt({
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Target IQN</label>
                       <input
                         type="text"
-                        value={b.iscsiTargetIqn || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            iscsiTargetIqn: d.target.value,
+                        value={storage.iscsiTargetIqn || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            iscsiTargetIqn: event.target.value,
                           })
                         }
                         placeholder="iqn.2024-01.com.storage:vcf-lun01"
@@ -443,10 +461,10 @@ function Pt({
                       <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={b.iscsiChapEnabled || false}
-                          onChange={(d) =>
-                            p(A, {
-                              iscsiChapEnabled: d.target.checked,
+                          checked={storage.iscsiChapEnabled || false}
+                          onChange={(event) =>
+                            onUpdate(index, {
+                              iscsiChapEnabled: event.target.checked,
                             })
                           }
                           className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -454,18 +472,18 @@ function Pt({
                         Enable CHAP Authentication
                       </label>
                     </div>
-                    {b.iscsiChapEnabled && (
-                      <e.Fragment>
+                    {storage.iscsiChapEnabled && (
+                      <jsxRuntime.Fragment>
                         <div>
                           <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                             CHAP Username
                           </label>
                           <input
                             type="text"
-                            value={b.iscsiChapUsername || ""}
-                            onChange={(d) =>
-                              p(A, {
-                                iscsiChapUsername: d.target.value,
+                            value={storage.iscsiChapUsername || ""}
+                            onChange={(event) =>
+                              onUpdate(index, {
+                                iscsiChapUsername: event.target.value,
                               })
                             }
                             placeholder="vcf-iscsi-user"
@@ -478,32 +496,32 @@ function Pt({
                           </label>
                           <input
                             type="password"
-                            value={b.iscsiChapSecret || ""}
-                            onChange={(d) =>
-                              p(A, {
-                                iscsiChapSecret: d.target.value,
+                            value={storage.iscsiChapSecret || ""}
+                            onChange={(event) =>
+                              onUpdate(index, {
+                                iscsiChapSecret: event.target.value,
                               })
                             }
                             placeholder="••••••••"
                             className="bp-input w-full text-sm"
                           />
                         </div>
-                      </e.Fragment>
+                      </jsxRuntime.Fragment>
                     )}
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
-                {b.type === "fcoe" && (
-                  <e.Fragment>
+                {storage.type === "fcoe" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         Datastore Name
                       </label>
                       <input
                         type="text"
-                        value={b.fcoeDatastoreName || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            fcoeDatastoreName: d.target.value,
+                        value={storage.fcoeDatastoreName || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            fcoeDatastoreName: event.target.value,
                           })
                         }
                         placeholder="vcf-fcoe-ds-01"
@@ -516,30 +534,30 @@ function Pt({
                       </label>
                       <input
                         type="number"
-                        value={b.fcoeVlanId || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            fcoeVlanId: parseInt(d.target.value) || undefined,
+                        value={storage.fcoeVlanId || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            fcoeVlanId: parseInt(event.target.value) || undefined,
                           })
                         }
                         placeholder="100"
                         className="bp-input w-full text-sm"
                       />
                     </div>
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
-                {b.type === "nvme-tcp" && (
-                  <e.Fragment>
+                {storage.type === "nvme-tcp" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         Datastore / Namespace
                       </label>
                       <input
                         type="text"
-                        value={b.nvmeTcpDatastoreName || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nvmeTcpDatastoreName: d.target.value,
+                        value={storage.nvmeTcpDatastoreName || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nvmeTcpDatastoreName: event.target.value,
                           })
                         }
                         placeholder="vcf-nvme-ns-01"
@@ -552,10 +570,10 @@ function Pt({
                       </label>
                       <input
                         type="text"
-                        value={b.nvmeTcpTargetIp || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nvmeTcpTargetIp: d.target.value,
+                        value={storage.nvmeTcpTargetIp || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nvmeTcpTargetIp: event.target.value,
                           })
                         }
                         placeholder="10.0.100.60"
@@ -568,30 +586,30 @@ function Pt({
                       </label>
                       <input
                         type="text"
-                        value={b.nvmeTcpSubsystemNqn || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nvmeTcpSubsystemNqn: d.target.value,
+                        value={storage.nvmeTcpSubsystemNqn || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nvmeTcpSubsystemNqn: event.target.value,
                           })
                         }
                         placeholder="nqn.2024-01.com.storage:vcf-subsys"
                         className="bp-input w-full text-sm"
                       />
                     </div>
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
-                {b.type === "nvme-fc" && (
-                  <e.Fragment>
+                {storage.type === "nvme-fc" && (
+                  <jsxRuntime.Fragment>
                     <div>
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                         Datastore / Namespace
                       </label>
                       <input
                         type="text"
-                        value={b.nvmeFcDatastoreName || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nvmeFcDatastoreName: d.target.value,
+                        value={storage.nvmeFcDatastoreName || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nvmeFcDatastoreName: event.target.value,
                           })
                         }
                         placeholder="vcf-nvmefc-ns-01"
@@ -602,17 +620,17 @@ function Pt({
                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Target NQN</label>
                       <input
                         type="text"
-                        value={b.nvmeFcTargetNqn || ""}
-                        onChange={(d) =>
-                          p(A, {
-                            nvmeFcTargetNqn: d.target.value,
+                        value={storage.nvmeFcTargetNqn || ""}
+                        onChange={(event) =>
+                          onUpdate(index, {
+                            nvmeFcTargetNqn: event.target.value,
                           })
                         }
                         placeholder="nqn.2024-01.com.storage:vcf-target"
                         className="bp-input w-full text-sm"
                       />
                     </div>
-                  </e.Fragment>
+                  </jsxRuntime.Fragment>
                 )}
               </div>
             </div>
@@ -622,64 +640,64 @@ function Pt({
     );
   }
 }
-const ss = 6;
-function as(s) {
-  if (s.clusters.length > 1) {
+const OVERSIZED_HOST_CHECK_MAX_HOSTS = 6;
+function oversizedHostRequirements(domain) {
+  if (domain.clusters.length > 1) {
     return null;
   }
-  const f = s.clusters[0];
-  if (!f || f.hostCount >= ss || !f.hostSpec) {
+  const cluster = domain.clusters[0];
+  if (!cluster || cluster.hostCount >= OVERSIZED_HOST_CHECK_MAX_HOSTS || !cluster.hostSpec) {
     return null;
   }
-  const m = f.hostSpec.cpuSockets * f.hostSpec.coresPerSocket;
-  const p = f.hostSpec.ramGB;
-  const G = p > 256;
-  const h = m > 30;
-  if (!G && !h) {
+  const coresPerHost = cluster.hostSpec.cpuSockets * cluster.hostSpec.coresPerSocket;
+  const ramGB = cluster.hostSpec.ramGB;
+  const highRam = ramGB > 256;
+  const highCores = coresPerHost > 30;
+  if (!highRam && !highCores) {
     return null;
   }
-  const g = [];
-  if (G) {
-    g.push(`${p} GB RAM per host`);
+  const reasons = [];
+  if (highRam) {
+    reasons.push(`${ramGB} GB RAM per host`);
   }
-  if (h) {
-    g.push(`${m} physical cores per host`);
+  if (highCores) {
+    reasons.push(`${coresPerHost} physical cores per host`);
   }
-  return g.join(" and ");
+  return reasons.join(" and ");
 }
-function We(s, f = false) {
-  const m = Ot(s);
-  if (f) {
-    return m.sddcManager.minHostsManagement;
+function productionMinHosts(version, isManagement = false) {
+  const defaults = defaultManagementComponents(version);
+  if (isManagement) {
+    return defaults.sddcManager.minHostsManagement;
   } else {
-    return m.vsan.minHostsStandard;
+    return defaults.vsan.minHostsStandard;
   }
 }
-function Gt(s, f, m, p = false) {
-  return !!m && s < We(f, p);
+function isBelowProductionMin(hostCount, version, labMode, isManagement = false) {
+  return !!labMode && hostCount < productionMinHosts(version, isManagement);
 }
-function Bt({ minHosts: s }) {
+function BelowProdMinBadge({ minHosts }) {
   return (
     <span
-      title={`Fewer hosts than the production minimum (${s}). Allowed only because Lab Mode is on.`}
+      title={`Fewer hosts than the production minimum (${minHosts}). Allowed only because Lab Mode is on.`}
       className="flex items-center gap-1 px-2 py-0.5 rounded-sm border border-amber-500/60 bg-amber-500/10 text-amber-500 text-xs font-medium shrink-0"
     >
-      <Xt size={11} />
+      <FlaskConical size={11} />
       below prod min
     </span>
   );
 }
-const Je = [1, 2, 4];
-const Ue = [8, 12, 16, 24, 32, 48, 64, 96, 128];
-const qe = [256, 384, 512, 768, 1024, 1536, 2048];
-const et = [0, 1, 2, 3];
-const tt = [2, 4, 6, 8, 10, 12, 16, 24];
-const st = [400, 800, 1600, 3200, 3840, 6400, 7680, 15360];
-const at = [1, 2, 3, 4, 5];
-const rt = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
-const nt = [400, 800, 1200, 1600, 3200, 3840, 6400, 7680, 12000, 15360];
-const lt = ["vsan-esa", "vsan-osa", "fc-vmfs", "nfs"];
-const it = {
+const CPU_SOCKET_OPTIONS = [1, 2, 4];
+const CORES_PER_SOCKET_OPTIONS = [8, 12, 16, 24, 32, 48, 64, 96, 128];
+const RAM_GB_OPTIONS = [256, 384, 512, 768, 1024, 1536, 2048];
+const FTT_OPTIONS = [0, 1, 2, 3];
+const NVME_DEVICE_COUNT_OPTIONS = [2, 4, 6, 8, 10, 12, 16, 24];
+const NVME_DEVICE_SIZE_OPTIONS = [400, 800, 1600, 3200, 3840, 6400, 7680, 15360];
+const DISK_GROUP_OPTIONS = [1, 2, 3, 4, 5];
+const CAPACITY_DISKS_PER_GROUP_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+const CAPACITY_DISK_SIZE_OPTIONS = [400, 800, 1200, 1600, 3200, 3840, 6400, 7680, 12000, 15360];
+const STORAGE_TYPE_OPTIONS = ["vsan-esa", "vsan-osa", "fc-vmfs", "nfs"];
+const STORAGE_TYPE_LABELS = {
   "vsan-esa": "vSAN ESA",
   "vsan-osa": "vSAN OSA",
   "fc-vmfs": "FC-VMFS",
@@ -689,229 +707,250 @@ const it = {
   "nvme-tcp": "NVMe-oTCP",
   "nvme-fc": "NVMe-oFC",
 };
-const rs = (s) => (s >= 1024 ? `${s} GB (${Number((s / 1024).toFixed(1))} TB)` : `${s} GB`);
-const ns = (s) => (s === 0 ? "FTT=0 (No redundancy)" : `FTT=${s} (Tolerate ${s} failure${s > 1 ? "s" : ""})`);
-const Me = (s) => (s >= 1000 ? `${(s / 1024).toFixed(1).replace(".0", "")} TB` : `${s} GB`);
-function _Component4({ value: s, min: f, max: m, onChange: p, label: G, hint: h }) {
-  const [g, b] = I.useState(String(s));
-  I.useEffect(() => b(String(s)), [s]);
-  const A = () => {
-    const d = parseInt(g);
-    if (d === s) {
-      b(String(s));
+const formatRamGB = (gb) => (gb >= 1024 ? `${gb} GB (${Number((gb / 1024).toFixed(1))} TB)` : `${gb} GB`);
+const formatFtt = (ftt) =>
+  ftt === 0 ? "FTT=0 (No redundancy)" : `FTT=${ftt} (Tolerate ${ftt} failure${ftt > 1 ? "s" : ""})`;
+const formatDiskSize = (gb) => (gb >= 1000 ? `${(gb / 1024).toFixed(1).replace(".0", "")} TB` : `${gb} GB`);
+function HostCountInput({ value, min, max, onChange, label, hint }) {
+  const [draft, setDraft] = React.useState(String(value));
+  React.useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = parseInt(draft);
+    if (parsed === value) {
+      setDraft(String(value));
       return;
     }
-    const q = isNaN(d) || d < f ? f : Math.min(d, m);
-    b(String(q));
-    p(q);
+    const clamped = isNaN(parsed) || parsed < min ? min : Math.min(parsed, max);
+    setDraft(String(clamped));
+    onChange(clamped);
   };
   return (
     <div>
-      <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">{G}</label>
+      <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">{label}</label>
       <input
         type="text"
         inputMode="numeric"
-        value={g}
-        onChange={(d) => b(d.target.value)}
-        onFocus={(d) => d.target.select()}
-        onBlur={A}
-        onKeyDown={(d) => {
-          if (d.key === "Enter") {
-            A();
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onFocus={(event) => event.target.select()}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            commit();
           }
         }}
         className="bp-input w-full"
       />
-      <p className="text-xs text-blueprint-text-dim mt-1">{h}</p>
+      <p className="text-xs text-blueprint-text-dim mt-1">{hint}</p>
     </div>
   );
 }
-function _Component10({
-  managementDomain: s,
-  expandedClusters: f,
-  onToggleClusterExpanded: m,
-  onAddCluster: p,
-  onUpdateCluster: G,
-  onRemoveCluster: h,
-  onUpdateHostCount: g,
-  onUpdateHostSpec: b,
-  onUpdateStorage: A,
-  onUpdateClusterHosts: d,
-  managementSubnet: q,
-  dnsDomain: ne,
-  vmotionSubnet: pe,
-  vtepSubnet: ae,
-  vsanSubnet: te,
-  managementGateway: xe,
-  vmotionGateway: ue,
-  vtepGateway: y,
-  vsanGateway: D,
+function ManagementDomainClusters({
+  managementDomain,
+  expandedClusters,
+  onToggleClusterExpanded,
+  onAddCluster,
+  onUpdateCluster,
+  onRemoveCluster,
+  onUpdateHostCount,
+  onUpdateHostSpec,
+  onUpdateStorage,
+  onUpdateClusterHosts,
+  managementSubnet,
+  dnsDomain,
+  vmotionSubnet,
+  vtepSubnet,
+  vsanSubnet,
+  managementGateway,
+  vmotionGateway,
+  vtepGateway,
+  vsanGateway,
   nfsSubnet,
   nfsGateway,
-  onUpdateSegmentGateway: X,
-  stretchedClusterEnabled: U,
-  enterpriseStretchedConfigured: me,
-  onToggleClusterStretched: se,
-  preferredSiteName: F,
-  secondarySiteName: $,
-  onHostSiteChange: _,
-  availabilityZones: Z,
-  onHostPlacementChange: ie,
-  onAutoAssignHosts: ge,
-  onAddClusterStorage: fe,
-  onUpdateClusterStorage: ye,
-  onRemoveClusterStorage: Se,
-  onSetStorageModel: be,
-  onAddStorageCluster: je,
-  onUpdateStorageCluster: he,
-  onRemoveStorageCluster: oe,
-  faultDomains: ce,
+  onUpdateSegmentGateway,
+  stretchedClusterEnabled,
+  enterpriseStretchedConfigured,
+  onToggleClusterStretched,
+  preferredSiteName,
+  secondarySiteName,
+  onHostSiteChange,
+  availabilityZones,
+  onHostPlacementChange,
+  onAutoAssignHosts,
+  onAddClusterStorage,
+  onUpdateClusterStorage,
+  onRemoveClusterStorage,
+  onSetStorageModel,
+  onAddStorageCluster,
+  onUpdateStorageCluster,
+  onRemoveStorageCluster,
+  faultDomains,
 }) {
-  const o = T((a) => a.design.labMode);
-  const l = T((a) => a.design.version);
-  const deploymentModel = T((a) => a.design.vcfmsDeploymentModel);
-  const minHosts = vcfx.mgmtMinHosts({ version: l, deploymentModel, labMode: o, domain: s });
-  const x = I.useMemo(() => {
-    const a = s.clusters;
+  const labMode = useDesignStore((state) => state.design.labMode);
+  const version = useDesignStore((state) => state.design.version);
+  const deploymentModel = useDesignStore((state) => state.design.vcfmsDeploymentModel);
+  const minHosts = vcfx.mgmtMinHosts({ version, deploymentModel, labMode, domain: managementDomain });
+  const totals = React.useMemo(() => {
+    const clusters = managementDomain.clusters;
     return {
-      clusterCount: a.length,
-      totalHosts: a.reduce((C, B) => C + B.hostCount, 0),
-      totalCpu: a.reduce((C, B) => C + B.hostCount * B.hostSpec.cpuSockets * B.hostSpec.coresPerSocket, 0),
-      totalRamTB: (a.reduce((C, B) => C + B.hostCount * B.hostSpec.ramGB, 0) / 1024).toFixed(1),
+      clusterCount: clusters.length,
+      totalHosts: clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0),
+      totalCpu: clusters.reduce(
+        (sum, cluster) => sum + cluster.hostCount * cluster.hostSpec.cpuSockets * cluster.hostSpec.coresPerSocket,
+        0,
+      ),
+      totalRamTB: (
+        clusters.reduce((sum, cluster) => sum + cluster.hostCount * cluster.hostSpec.ramGB, 0) / 1024
+      ).toFixed(1),
     };
-  }, [s.clusters]);
-  const j = I.useMemo(() => as(s), [s]);
+  }, [managementDomain.clusters]);
+  const oversizedHostNote = React.useMemo(() => oversizedHostRequirements(managementDomain), [managementDomain]);
   return (
     <div className="bp-card p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold text-blueprint-white flex items-center gap-2">
           <div className="w-3 h-3 bg-blueprint-cyan rounded-full shadow-[0_0_8px_rgba(0,206,209,0.5)]" />
           {vcfx.mgmtTitle({
-            jsx: e,
-            domain: s,
+            jsx: jsxRuntime,
+            domain: managementDomain,
           })}
         </h2>
         <div className="flex items-center gap-3">
           {vcfx.architectureToggle({
-            jsx: e,
-            domain: s,
+            jsx: jsxRuntime,
+            domain: managementDomain,
           })}
           <span className="text-xs text-blueprint-text-dim">Capacity-driven cluster scaling</span>
           <button
-            onClick={p}
+            onClick={onAddCluster}
             className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blueprint-cyan/10 text-blueprint-cyan border border-blueprint-cyan/30 rounded-lg hover:bg-blueprint-cyan/20 transition-colors"
             title="Add a second cluster for capacity isolation (e.g., separate Operations/Automation workloads)"
           >
-            <$e size={16} />
+            <Plus size={16} />
             Add Cluster
           </button>
         </div>
       </div>
       {vcfx.consolidatedBanner({
-        jsx: e,
-        domain: s,
+        jsx: jsxRuntime,
+        domain: managementDomain,
       })}
-      {j && (
+      {oversizedHostNote && (
         <div className="mb-4 p-3 bg-blueprint-amber/10 border border-blueprint-amber/30 rounded-lg flex items-start gap-3">
-          <_Component2 size={18} className="text-blueprint-amber mt-0.5 shrink-0" />
+          <TriangleAlert size={18} className="text-blueprint-amber mt-0.5 shrink-0" />
           <div className="text-sm">
             <p className="text-blueprint-amber font-medium">High per-host resource requirements detected</p>
             <p className="text-blueprint-text-secondary mt-1">
-              Current configuration requires {j}. Consider adding a second cluster to isolate Operations/Automation
-              workloads, or increasing the host count to distribute the load across more hosts.
+              Current configuration requires {oversizedHostNote}. Consider adding a second cluster to isolate
+              Operations/Automation workloads, or increasing the host count to distribute the load across more hosts.
             </p>
           </div>
         </div>
       )}
       <div className="space-y-4 mb-6">
-        {s.clusters.map((a, C) => {
-          var B;
-          var O;
-          var Y;
+        {managementDomain.clusters.map((cluster, clusterIndex) => {
+          var stretchedForToggle;
+          var stretchedForLabel;
+          var stretchedForHostTable;
           return (
-            <div className="border border-blueprint-border rounded-lg bg-blueprint-bg" key={a.id}>
+            <div className="border border-blueprint-border rounded-lg bg-blueprint-bg" key={cluster.id}>
               <div
                 className="flex items-center justify-between p-3 bg-blueprint-bg-hover rounded-t-lg cursor-pointer"
-                onClick={() => m(a.id)}
+                onClick={() => onToggleClusterExpanded(cluster.id)}
               >
                 <div className="flex items-center gap-3">
-                  <Be size={18} className="text-blueprint-cyan" />
+                  <Server size={18} className="text-blueprint-cyan" />
                   <div>
                     <input
                       type="text"
-                      value={a.name}
-                      onChange={(r) => {
-                        r.stopPropagation();
-                        G(a.id, {
-                          name: r.target.value,
+                      value={cluster.name}
+                      onChange={(event) => {
+                        event.stopPropagation();
+                        onUpdateCluster(cluster.id, {
+                          name: event.target.value,
                         });
                       }}
-                      onClick={(r) => r.stopPropagation()}
+                      onClick={(event) => event.stopPropagation()}
                       className="font-medium bg-transparent text-blueprint-white border-b border-transparent hover:border-blueprint-border focus:border-blueprint-cyan focus:outline-hidden"
                     />
                     <div className="text-xs text-blueprint-text-dim bp-mono">
-                      {a.hostCount} hosts * {a.hostSpec.cpuSockets * a.hostSpec.coresPerSocket * a.hostCount} CPU *{" "}
-                      {((a.hostSpec.ramGB * a.hostCount) / 1024).toFixed(1)} TB RAM
+                      {cluster.hostCount} hosts *{" "}
+                      {cluster.hostSpec.cpuSockets * cluster.hostSpec.coresPerSocket * cluster.hostCount} CPU *{" "}
+                      {((cluster.hostSpec.ramGB * cluster.hostCount) / 1024).toFixed(1)} TB RAM
                     </div>
                   </div>
-                  {C === 0 && (
+                  {clusterIndex === 0 && (
                     <span className="px-2 py-0.5 bg-blueprint-cyan/20 text-blueprint-cyan text-xs font-medium rounded-sm">
                       Primary
                     </span>
                   )}
-                  {Gt(a.hostCount, l, o, true) && <Bt minHosts={We(l, true)} />}
+                  {isBelowProductionMin(cluster.hostCount, version, labMode, true) && (
+                    <BelowProdMinBadge minHosts={productionMinHosts(version, true)} />
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-blueprint-text-secondary">
                   {(() => {
-                    const r = le(a, s.storageType).type;
-                    return r === "vsan-osa" || r === "vsan-esa";
+                    const storageTypeName = clusterStorageType(cluster, managementDomain.storageType).type;
+                    return storageTypeName === "vsan-osa" || storageTypeName === "vsan-esa";
                   })() && (
                     <div
                       className="flex items-center gap-2 mr-2"
-                      onClick={(r) => r.stopPropagation()}
+                      onClick={(event) => event.stopPropagation()}
                       title="Toggle stretched vSAN for this cluster"
                     >
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={((B = a.stretchedCluster) == null ? undefined : B.enabled) || false}
-                          onChange={(r) => (se == null ? undefined : se(a.id, r.target.checked))}
+                          checked={
+                            ((stretchedForToggle = cluster.stretchedCluster) == null
+                              ? undefined
+                              : stretchedForToggle.enabled) || false
+                          }
+                          onChange={(event) =>
+                            onToggleClusterStretched == null
+                              ? undefined
+                              : onToggleClusterStretched(cluster.id, event.target.checked)
+                          }
                           className="sr-only peer"
                         />
                         <div className="w-9 h-5 bg-blueprint-bg-hover peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-blueprint-text-dim after:border-blueprint-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blueprint-cyan/60" />
                       </label>
                       <span
-                        className={`text-xs font-medium ${(O = a.stretchedCluster) != null && O.enabled ? "text-blueprint-cyan" : "text-blueprint-text-dim"}`}
+                        className={`text-xs font-medium ${(stretchedForLabel = cluster.stretchedCluster) != null && stretchedForLabel.enabled ? "text-blueprint-cyan" : "text-blueprint-text-dim"}`}
                       >
                         Stretched vSAN
                       </span>
                     </div>
                   )}
-                  {s.clusters.length > 1 && (
+                  {managementDomain.clusters.length > 1 && (
                     <button
-                      onClick={(r) => {
-                        r.stopPropagation();
-                        h(a.id);
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onRemoveCluster(cluster.id);
                       }}
                       className="p-1.5 text-blueprint-text-dim hover:text-blueprint-amber transition-colors"
                       title="Remove cluster"
                     >
-                      <_Component size={16} />
+                      <Trash2 size={16} />
                     </button>
                   )}
                   <span className="p-1 text-blueprint-cyan">
-                    {f[a.id] ? <_Component3 size={22} strokeWidth={2.5} /> : <Ne size={22} strokeWidth={2.5} />}
+                    {expandedClusters[cluster.id] ? (
+                      <ChevronUp size={22} strokeWidth={2.5} />
+                    ) : (
+                      <ChevronDown size={22} strokeWidth={2.5} />
+                    )}
                   </span>
                 </div>
               </div>
-              {f[a.id] && (
+              {expandedClusters[cluster.id] && (
                 <div className="p-4 bg-blueprint-bg">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <_Component4
-                      value={a.hostCount}
+                    <HostCountInput
+                      value={cluster.hostCount}
                       min={minHosts.min}
                       max={64}
-                      onChange={(r) => g(r, a.id)}
+                      onChange={(hostCount) => onUpdateHostCount(hostCount, cluster.id)}
                       label="Host Count"
                       hint={minHosts.hint}
                     />
@@ -920,25 +959,25 @@ function _Component10({
                         pCPU Sockets per Host
                       </label>
                       <select
-                        value={a.hostSpec.cpuSockets}
-                        onChange={(r) =>
-                          b(
+                        value={cluster.hostSpec.cpuSockets}
+                        onChange={(event) =>
+                          onUpdateHostSpec(
                             {
-                              cpuSockets: parseInt(r.target.value),
+                              cpuSockets: parseInt(event.target.value),
                             },
-                            a.id,
+                            cluster.id,
                           )
                         }
                         className="bp-input w-full"
                       >
-                        <J
-                          value={a.hostSpec.cpuSockets}
-                          presets={Je}
-                          format={(r) => `${r} Socket${r > 1 ? "s" : ""}`}
+                        <CustomValueNote
+                          value={cluster.hostSpec.cpuSockets}
+                          presets={CPU_SOCKET_OPTIONS}
+                          format={(sockets) => `${sockets} Socket${sockets > 1 ? "s" : ""}`}
                         />
-                        {Je.map((r) => (
-                          <option value={r} key={r}>
-                            {r} Socket{r > 1 ? "s" : ""}
+                        {CPU_SOCKET_OPTIONS.map((sockets) => (
+                          <option value={sockets} key={sockets}>
+                            {sockets} Socket{sockets > 1 ? "s" : ""}
                           </option>
                         ))}
                       </select>
@@ -948,21 +987,25 @@ function _Component10({
                         Cores per Socket
                       </label>
                       <select
-                        value={a.hostSpec.coresPerSocket}
-                        onChange={(r) =>
-                          b(
+                        value={cluster.hostSpec.coresPerSocket}
+                        onChange={(event) =>
+                          onUpdateHostSpec(
                             {
-                              coresPerSocket: parseInt(r.target.value),
+                              coresPerSocket: parseInt(event.target.value),
                             },
-                            a.id,
+                            cluster.id,
                           )
                         }
                         className="bp-input w-full"
                       >
-                        <J value={a.hostSpec.coresPerSocket} presets={Ue} format={(r) => `${r} Cores`} />
-                        {Ue.map((r) => (
-                          <option value={r} key={r}>
-                            {r} Cores
+                        <CustomValueNote
+                          value={cluster.hostSpec.coresPerSocket}
+                          presets={CORES_PER_SOCKET_OPTIONS}
+                          format={(cores) => `${cores} Cores`}
+                        />
+                        {CORES_PER_SOCKET_OPTIONS.map((cores) => (
+                          <option value={cores} key={cores}>
+                            {cores} Cores
                           </option>
                         ))}
                       </select>
@@ -972,35 +1015,39 @@ function _Component10({
                         RAM per Host (GB)
                       </label>
                       <select
-                        value={a.hostSpec.ramGB}
-                        onChange={(r) =>
-                          b(
+                        value={cluster.hostSpec.ramGB}
+                        onChange={(event) =>
+                          onUpdateHostSpec(
                             {
-                              ramGB: parseInt(r.target.value),
+                              ramGB: parseInt(event.target.value),
                             },
-                            a.id,
+                            cluster.id,
                           )
                         }
                         className="bp-input w-full"
                       >
-                        <J value={a.hostSpec.ramGB} presets={qe} format={(r) => `${r} GB`} />
-                        {qe.map((r) => (
-                          <option value={r} key={r}>
-                            {rs(r)}
+                        <CustomValueNote
+                          value={cluster.hostSpec.ramGB}
+                          presets={RAM_GB_OPTIONS}
+                          format={(ramGB) => `${ramGB} GB`}
+                        />
+                        {RAM_GB_OPTIONS.map((ramGB) => (
+                          <option value={ramGB} key={ramGB}>
+                            {formatRamGB(ramGB)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="md:col-span-3">
-                      <Tt
-                        hostSpec={a.hostSpec}
-                        hostCount={a.hostCount}
-                        onChange={(r) =>
-                          b(
+                      <MemoryTieringSettings
+                        hostSpec={cluster.hostSpec}
+                        hostCount={cluster.hostCount}
+                        onChange={(memoryTiering) =>
+                          onUpdateHostSpec(
                             {
-                              memoryTiering: r,
+                              memoryTiering,
                             },
-                            a.id,
+                            cluster.id,
                           )
                         }
                       />
@@ -1012,12 +1059,12 @@ function _Component10({
                         </label>
                       </div>
                       {(() => {
-                        const r = le(a, s.storageType);
-                        const N = (c) => {
-                          G(a.id, {
+                        const storage = clusterStorageType(cluster, managementDomain.storageType);
+                        const updateStorage = (updates) => {
+                          onUpdateCluster(cluster.id, {
                             storageType: {
-                              ...r,
-                              ...c,
+                              ...storage,
+                              ...updates,
                             },
                           });
                         };
@@ -1028,22 +1075,26 @@ function _Component10({
                                 Storage Type
                               </label>
                               <select
-                                value={r.type}
-                                onChange={(c) => {
-                                  const M = c.target.value;
-                                  G(a.id, {
+                                value={storage.type}
+                                onChange={(event) => {
+                                  const type = event.target.value;
+                                  onUpdateCluster(cluster.id, {
                                     storageType: {
-                                      ...r,
-                                      type: M,
+                                      ...storage,
+                                      type,
                                     },
                                   });
                                 }}
                                 className="bp-input w-full"
                               >
-                                <J value={r.type} presets={lt} format={(c) => it[c]} />
-                                {lt.map((c) => (
-                                  <option value={c} key={c}>
-                                    {it[c]}
+                                <CustomValueNote
+                                  value={storage.type}
+                                  presets={STORAGE_TYPE_OPTIONS}
+                                  format={(type) => STORAGE_TYPE_LABELS[type]}
+                                />
+                                {STORAGE_TYPE_OPTIONS.map((type) => (
+                                  <option value={type} key={type}>
+                                    {STORAGE_TYPE_LABELS[type]}
                                   </option>
                                 ))}
                               </select>
@@ -1055,68 +1106,72 @@ function _Component10({
                               <input
                                 type="number"
                                 min={1}
-                                onFocus={(c) => c.target.select()}
-                                value={r.capacityTB}
-                                onChange={(c) =>
-                                  N({
-                                    capacityTB: parseInt(c.target.value) || 1,
+                                onFocus={(event) => event.target.select()}
+                                value={storage.capacityTB}
+                                onChange={(event) =>
+                                  updateStorage({
+                                    capacityTB: parseInt(event.target.value) || 1,
                                   })
                                 }
                                 className="bp-input w-full"
                               />
                             </div>
-                            {(r.type === "vsan-osa" || r.type === "vsan-esa" || r.type === "nfs") && (
+                            {(storage.type === "vsan-osa" || storage.type === "vsan-esa" || storage.type === "nfs") && (
                               <div>
                                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                   Datastore Name
                                 </label>
                                 <input
                                   type="text"
-                                  data-testid={`datastore-name-mgmt-${C}`}
-                                  value={r.datastoreName || ""}
-                                  onChange={(c) =>
-                                    N({
-                                      datastoreName: c.target.value,
+                                  data-testid={`datastore-name-mgmt-${clusterIndex}`}
+                                  value={storage.datastoreName || ""}
+                                  onChange={(event) =>
+                                    updateStorage({
+                                      datastoreName: event.target.value,
                                     })
                                   }
-                                  placeholder={vcfx.datastorePlaceholder(s, C, r)}
+                                  placeholder={vcfx.datastorePlaceholder(managementDomain, clusterIndex, storage)}
                                   className="bp-input w-full"
                                 />
                               </div>
                             )}
-                            {(r.type === "vsan-osa" || r.type === "vsan-esa") && (
+                            {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                               <div>
                                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                   Failures to Tolerate
                                 </label>
                                 <select
-                                  value={r.ftt}
-                                  onChange={(c) =>
-                                    N({
-                                      ftt: parseInt(c.target.value),
+                                  value={storage.ftt}
+                                  onChange={(event) =>
+                                    updateStorage({
+                                      ftt: parseInt(event.target.value),
                                     })
                                   }
                                   className="bp-input w-full"
                                 >
-                                  <J value={r.ftt} presets={et} format={(c) => `FTT=${c}`} />
-                                  {et.map((c) => (
-                                    <option value={c} key={c}>
-                                      {ns(c)}
+                                  <CustomValueNote
+                                    value={storage.ftt}
+                                    presets={FTT_OPTIONS}
+                                    format={(ftt) => `FTT=${ftt}`}
+                                  />
+                                  {FTT_OPTIONS.map((ftt) => (
+                                    <option value={ftt} key={ftt}>
+                                      {formatFtt(ftt)}
                                     </option>
                                   ))}
                                 </select>
                               </div>
                             )}
-                            {(r.type === "vsan-osa" || r.type === "vsan-esa") && (
+                            {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                               <div>
                                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                   RAID Type
                                 </label>
                                 <select
-                                  value={r.raidType}
-                                  onChange={(c) =>
-                                    N({
-                                      raidType: c.target.value,
+                                  value={storage.raidType}
+                                  onChange={(event) =>
+                                    updateStorage({
+                                      raidType: event.target.value,
                                     })
                                   }
                                   className="bp-input w-full"
@@ -1125,24 +1180,24 @@ function _Component10({
                                   <option value="raid5">RAID-5 (Erasure Coding)</option>
                                   <option value="raid6">RAID-6 (Erasure Coding)</option>
                                 </select>
-                                <Ie storage={r} />
+                                <VsanEsaBadge storage={storage} />
                               </div>
                             )}
-                            {r.type === "fc-vmfs" && (
-                              <e.Fragment>
+                            {storage.type === "fc-vmfs" && (
+                              <jsxRuntime.Fragment>
                                 <div>
                                   <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                     FC Datastore Name
                                   </label>
                                   <input
                                     type="text"
-                                    value={r.fcDatastoreName || ""}
-                                    onChange={(c) =>
-                                      N({
-                                        fcDatastoreName: c.target.value,
+                                    value={storage.fcDatastoreName || ""}
+                                    onChange={(event) =>
+                                      updateStorage({
+                                        fcDatastoreName: event.target.value,
                                       })
                                     }
-                                    placeholder={vcfx.datastorePlaceholder(s, C, r)}
+                                    placeholder={vcfx.datastorePlaceholder(managementDomain, clusterIndex, storage)}
                                     className="bp-input w-full"
                                   />
                                 </div>
@@ -1152,30 +1207,30 @@ function _Component10({
                                   </label>
                                   <input
                                     type="text"
-                                    value={r.fcWwn || ""}
-                                    onChange={(c) =>
-                                      N({
-                                        fcWwn: c.target.value,
+                                    value={storage.fcWwn || ""}
+                                    onChange={(event) =>
+                                      updateStorage({
+                                        fcWwn: event.target.value,
                                       })
                                     }
                                     placeholder="50:00:09:72:08:00:00:01"
                                     className="bp-input w-full"
                                   />
                                 </div>
-                              </e.Fragment>
+                              </jsxRuntime.Fragment>
                             )}
-                            {r.type === "nfs" && (
-                              <e.Fragment>
+                            {storage.type === "nfs" && (
+                              <jsxRuntime.Fragment>
                                 <div>
                                   <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                     NFS Version
                                   </label>
                                   <select
-                                    value={r.nfsVersion || "v3"}
-                                    onChange={(c) =>
-                                      N({
-                                        nfsVersion: c.target.value,
-                                        ...(c.target.value === "v3"
+                                    value={storage.nfsVersion || "v3"}
+                                    onChange={(event) =>
+                                      updateStorage({
+                                        nfsVersion: event.target.value,
+                                        ...(event.target.value === "v3"
                                           ? {
                                               nfsMultipathEnabled: false,
                                               nfsKerberosEnabled: false,
@@ -1197,10 +1252,10 @@ function _Component10({
                                   </label>
                                   <input
                                     type="text"
-                                    value={r.nfsServer || ""}
-                                    onChange={(c) =>
-                                      N({
-                                        nfsServer: c.target.value,
+                                    value={storage.nfsServer || ""}
+                                    onChange={(event) =>
+                                      updateStorage({
+                                        nfsServer: event.target.value,
                                       })
                                     }
                                     placeholder="192.168.1.100 or nfs.example.com"
@@ -1213,26 +1268,26 @@ function _Component10({
                                   </label>
                                   <input
                                     type="text"
-                                    value={r.nfsExportPath || ""}
-                                    onChange={(c) =>
-                                      N({
-                                        nfsExportPath: c.target.value,
+                                    value={storage.nfsExportPath || ""}
+                                    onChange={(event) =>
+                                      updateStorage({
+                                        nfsExportPath: event.target.value,
                                       })
                                     }
                                     placeholder="/exports/vcf-datastore"
                                     className="bp-input w-full"
                                   />
                                 </div>
-                                {r.nfsVersion === "v4.1" && (
-                                  <e.Fragment>
+                                {storage.nfsVersion === "v4.1" && (
+                                  <jsxRuntime.Fragment>
                                     <div className="md:col-span-3">
                                       <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                                         <input
                                           type="checkbox"
-                                          checked={r.nfsMultipathEnabled || false}
-                                          onChange={(c) =>
-                                            N({
-                                              nfsMultipathEnabled: c.target.checked,
+                                          checked={storage.nfsMultipathEnabled || false}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              nfsMultipathEnabled: event.target.checked,
                                             })
                                           }
                                           className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -1244,10 +1299,10 @@ function _Component10({
                                       <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                                         <input
                                           type="checkbox"
-                                          checked={r.nfsKerberosEnabled || false}
-                                          onChange={(c) =>
-                                            N({
-                                              nfsKerberosEnabled: c.target.checked,
+                                          checked={storage.nfsKerberosEnabled || false}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              nfsKerberosEnabled: event.target.checked,
                                             })
                                           }
                                           className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -1255,18 +1310,18 @@ function _Component10({
                                         Enable Kerberos Authentication
                                       </label>
                                     </div>
-                                    {r.nfsKerberosEnabled && (
-                                      <e.Fragment>
+                                    {storage.nfsKerberosEnabled && (
+                                      <jsxRuntime.Fragment>
                                         <div>
                                           <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                             Kerberos Realm
                                           </label>
                                           <input
                                             type="text"
-                                            value={r.nfsKerberosRealm || ""}
-                                            onChange={(c) =>
-                                              N({
-                                                nfsKerberosRealm: c.target.value,
+                                            value={storage.nfsKerberosRealm || ""}
+                                            onChange={(event) =>
+                                              updateStorage({
+                                                nfsKerberosRealm: event.target.value,
                                               })
                                             }
                                             placeholder="CORP.EXAMPLE.COM"
@@ -1279,89 +1334,89 @@ function _Component10({
                                           </label>
                                           <input
                                             type="text"
-                                            value={r.nfsKerberosKdc || ""}
-                                            onChange={(c) =>
-                                              N({
-                                                nfsKerberosKdc: c.target.value,
+                                            value={storage.nfsKerberosKdc || ""}
+                                            onChange={(event) =>
+                                              updateStorage({
+                                                nfsKerberosKdc: event.target.value,
                                               })
                                             }
                                             placeholder="kdc.corp.example.com"
                                             className="bp-input w-full"
                                           />
                                         </div>
-                                      </e.Fragment>
+                                      </jsxRuntime.Fragment>
                                     )}
-                                  </e.Fragment>
+                                  </jsxRuntime.Fragment>
                                 )}
-                              </e.Fragment>
+                              </jsxRuntime.Fragment>
                             )}
                           </div>
                         );
                       })()}
                     </div>
                     {(() => {
-                      const r = le(a, s.storageType);
-                      return r.type === "vsan-esa" || r.type === "vsan-osa";
+                      const storage = clusterStorageType(cluster, managementDomain.storageType);
+                      return storage.type === "vsan-esa" || storage.type === "vsan-osa";
                     })() &&
                       (() => {
-                        const r = a.hostSpec.storageDevices;
-                        const N = le(a, s.storageType);
-                        const c = N.type === "vsan-esa";
-                        const M = (u) => {
-                          const R = {
-                            ...(r || {}),
-                            ...u,
+                        const devices = cluster.hostSpec.storageDevices;
+                        const storage = clusterStorageType(cluster, managementDomain.storageType);
+                        const isEsa = storage.type === "vsan-esa";
+                        const updateDevices = (updates) => {
+                          const nextDevices = {
+                            ...(devices || {}),
+                            ...updates,
                           };
-                          b(
+                          onUpdateHostSpec(
                             {
-                              storageDevices: R,
+                              storageDevices: nextDevices,
                             },
-                            a.id,
+                            cluster.id,
                           );
-                          let W;
-                          if (c) {
-                            const V = R.nvmeDevices ?? 4;
-                            const i = R.nvmeDeviceSizeGB ?? 1600;
-                            W = (V * i * a.hostCount) / 1024;
+                          let rawCapacityTB;
+                          if (isEsa) {
+                            const deviceCount = nextDevices.nvmeDevices ?? 4;
+                            const deviceSizeGB = nextDevices.nvmeDeviceSizeGB ?? 1600;
+                            rawCapacityTB = (deviceCount * deviceSizeGB * cluster.hostCount) / 1024;
                           } else {
-                            const V = R.diskGroups ?? 1;
-                            const i = R.capacityDisksPerGroup ?? 6;
-                            const E = R.capacityDiskSizeGB ?? 1600;
-                            W = (V * i * E * a.hostCount) / 1024;
+                            const diskGroups = nextDevices.diskGroups ?? 1;
+                            const disksPerGroup = nextDevices.capacityDisksPerGroup ?? 6;
+                            const diskSizeGB = nextDevices.capacityDiskSizeGB ?? 1600;
+                            rawCapacityTB = (diskGroups * disksPerGroup * diskSizeGB * cluster.hostCount) / 1024;
                           }
-                          const ee = Math.round(W * 10) / 10;
-                          G(a.id, {
+                          const roundedCapacityTB = Math.round(rawCapacityTB * 10) / 10;
+                          onUpdateCluster(cluster.id, {
                             storageType: {
-                              ...N,
-                              capacityTB: ee,
+                              ...storage,
+                              capacityTB: roundedCapacityTB,
                             },
                           });
                         };
                         return (
-                          <e.Fragment>
-                            {c ? (
-                              <e.Fragment>
+                          <jsxRuntime.Fragment>
+                            {isEsa ? (
+                              <jsxRuntime.Fragment>
                                 <div>
                                   <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
                                     NVMe Devices per Host
                                   </label>
                                   <select
-                                    value={(r == null ? undefined : r.nvmeDevices) ?? 4}
-                                    onChange={(u) =>
-                                      M({
-                                        nvmeDevices: parseInt(u.target.value),
+                                    value={(devices == null ? undefined : devices.nvmeDevices) ?? 4}
+                                    onChange={(event) =>
+                                      updateDevices({
+                                        nvmeDevices: parseInt(event.target.value),
                                       })
                                     }
                                     className="bp-input w-full"
                                   >
-                                    <J
-                                      value={(r == null ? undefined : r.nvmeDevices) ?? 4}
-                                      presets={tt}
-                                      format={(u) => `${u} Devices`}
+                                    <CustomValueNote
+                                      value={(devices == null ? undefined : devices.nvmeDevices) ?? 4}
+                                      presets={NVME_DEVICE_COUNT_OPTIONS}
+                                      format={(count) => `${count} Devices`}
                                     />
-                                    {tt.map((u) => (
-                                      <option value={u} key={u}>
-                                        {u} Devices
+                                    {NVME_DEVICE_COUNT_OPTIONS.map((count) => (
+                                      <option value={count} key={count}>
+                                        {count} Devices
                                       </option>
                                     ))}
                                   </select>
@@ -1371,50 +1426,50 @@ function _Component10({
                                     NVMe Device Size (GB)
                                   </label>
                                   <select
-                                    value={(r == null ? undefined : r.nvmeDeviceSizeGB) ?? 1600}
-                                    onChange={(u) =>
-                                      M({
-                                        nvmeDeviceSizeGB: parseInt(u.target.value),
+                                    value={(devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600}
+                                    onChange={(event) =>
+                                      updateDevices({
+                                        nvmeDeviceSizeGB: parseInt(event.target.value),
                                       })
                                     }
                                     className="bp-input w-full"
                                   >
-                                    <J
-                                      value={(r == null ? undefined : r.nvmeDeviceSizeGB) ?? 1600}
-                                      presets={st}
-                                      format={Me}
+                                    <CustomValueNote
+                                      value={(devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600}
+                                      presets={NVME_DEVICE_SIZE_OPTIONS}
+                                      format={formatDiskSize}
                                     />
-                                    {st.map((u) => (
-                                      <option value={u} key={u}>
-                                        {Me(u)}
+                                    {NVME_DEVICE_SIZE_OPTIONS.map((sizeGB) => (
+                                      <option value={sizeGB} key={sizeGB}>
+                                        {formatDiskSize(sizeGB)}
                                       </option>
                                     ))}
                                   </select>
                                 </div>
-                              </e.Fragment>
+                              </jsxRuntime.Fragment>
                             ) : (
-                              <e.Fragment>
+                              <jsxRuntime.Fragment>
                                 <div>
                                   <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
                                     Disk Groups per Host
                                   </label>
                                   <select
-                                    value={(r == null ? undefined : r.diskGroups) ?? 1}
-                                    onChange={(u) =>
-                                      M({
-                                        diskGroups: parseInt(u.target.value),
+                                    value={(devices == null ? undefined : devices.diskGroups) ?? 1}
+                                    onChange={(event) =>
+                                      updateDevices({
+                                        diskGroups: parseInt(event.target.value),
                                       })
                                     }
                                     className="bp-input w-full"
                                   >
-                                    <J
-                                      value={(r == null ? undefined : r.diskGroups) ?? 1}
-                                      presets={at}
-                                      format={(u) => `${u} Group${u > 1 ? "s" : ""}`}
+                                    <CustomValueNote
+                                      value={(devices == null ? undefined : devices.diskGroups) ?? 1}
+                                      presets={DISK_GROUP_OPTIONS}
+                                      format={(groups) => `${groups} Group${groups > 1 ? "s" : ""}`}
                                     />
-                                    {at.map((u) => (
-                                      <option value={u} key={u}>
-                                        {u} Group{u > 1 ? "s" : ""}
+                                    {DISK_GROUP_OPTIONS.map((groups) => (
+                                      <option value={groups} key={groups}>
+                                        {groups} Group{groups > 1 ? "s" : ""}
                                       </option>
                                     ))}
                                   </select>
@@ -1424,22 +1479,22 @@ function _Component10({
                                     Capacity Disks per Group
                                   </label>
                                   <select
-                                    value={(r == null ? undefined : r.capacityDisksPerGroup) ?? 6}
-                                    onChange={(u) =>
-                                      M({
-                                        capacityDisksPerGroup: parseInt(u.target.value),
+                                    value={(devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6}
+                                    onChange={(event) =>
+                                      updateDevices({
+                                        capacityDisksPerGroup: parseInt(event.target.value),
                                       })
                                     }
                                     className="bp-input w-full"
                                   >
-                                    <J
-                                      value={(r == null ? undefined : r.capacityDisksPerGroup) ?? 6}
-                                      presets={rt}
-                                      format={(u) => `${u} Disk${u > 1 ? "s" : ""}`}
+                                    <CustomValueNote
+                                      value={(devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6}
+                                      presets={CAPACITY_DISKS_PER_GROUP_OPTIONS}
+                                      format={(disks) => `${disks} Disk${disks > 1 ? "s" : ""}`}
                                     />
-                                    {rt.map((u) => (
-                                      <option value={u} key={u}>
-                                        {u} Disk{u > 1 ? "s" : ""}
+                                    {CAPACITY_DISKS_PER_GROUP_OPTIONS.map((disks) => (
+                                      <option value={disks} key={disks}>
+                                        {disks} Disk{disks > 1 ? "s" : ""}
                                       </option>
                                     ))}
                                   </select>
@@ -1449,152 +1504,165 @@ function _Component10({
                                     Capacity Disk Size (GB)
                                   </label>
                                   <select
-                                    value={(r == null ? undefined : r.capacityDiskSizeGB) ?? 1600}
-                                    onChange={(u) =>
-                                      M({
-                                        capacityDiskSizeGB: parseInt(u.target.value),
+                                    value={(devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600}
+                                    onChange={(event) =>
+                                      updateDevices({
+                                        capacityDiskSizeGB: parseInt(event.target.value),
                                       })
                                     }
                                     className="bp-input w-full"
                                   >
-                                    <J
-                                      value={(r == null ? undefined : r.capacityDiskSizeGB) ?? 1600}
-                                      presets={nt}
-                                      format={Me}
+                                    <CustomValueNote
+                                      value={(devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600}
+                                      presets={CAPACITY_DISK_SIZE_OPTIONS}
+                                      format={formatDiskSize}
                                     />
-                                    {nt.map((u) => (
-                                      <option value={u} key={u}>
-                                        {Me(u)}
+                                    {CAPACITY_DISK_SIZE_OPTIONS.map((sizeGB) => (
+                                      <option value={sizeGB} key={sizeGB}>
+                                        {formatDiskSize(sizeGB)}
                                       </option>
                                     ))}
                                   </select>
                                 </div>
-                              </e.Fragment>
+                              </jsxRuntime.Fragment>
                             )}
                             <div className="col-span-full text-xs text-blueprint-text-secondary bg-blueprint-bg/40 rounded px-2 py-1">
                               Raw capacity:{" "}
                               <span className="text-blueprint-cyan font-mono">
-                                {c
-                                  ? `${((((r == null ? undefined : r.nvmeDevices) ?? 4) * ((r == null ? undefined : r.nvmeDeviceSizeGB) ?? 1600) * a.hostCount) / 1024).toFixed(1)} TB`
-                                  : `${((((r == null ? undefined : r.diskGroups) ?? 1) * ((r == null ? undefined : r.capacityDisksPerGroup) ?? 6) * ((r == null ? undefined : r.capacityDiskSizeGB) ?? 1600) * a.hostCount) / 1024).toFixed(1)} TB`}
+                                {isEsa
+                                  ? `${((((devices == null ? undefined : devices.nvmeDevices) ?? 4) * ((devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600) * cluster.hostCount) / 1024).toFixed(1)} TB`
+                                  : `${((((devices == null ? undefined : devices.diskGroups) ?? 1) * ((devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6) * ((devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600) * cluster.hostCount) / 1024).toFixed(1)} TB`}
                               </span>
                             </div>
-                          </e.Fragment>
+                          </jsxRuntime.Fragment>
                         );
                       })()}
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
-                        id={`ha-${a.id}`}
-                        checked={a.haEnabled}
-                        onChange={(r) =>
-                          G(a.id, {
-                            haEnabled: r.target.checked,
+                        id={`ha-${cluster.id}`}
+                        checked={cluster.haEnabled}
+                        onChange={(event) =>
+                          onUpdateCluster(cluster.id, {
+                            haEnabled: event.target.checked,
                           })
                         }
                         className="w-4 h-4 rounded-sm border-blueprint-border bg-blueprint-bg text-blueprint-cyan focus:ring-blueprint-cyan"
                       />
-                      <label htmlFor={`ha-${a.id}`} className="text-sm font-medium text-blueprint-text-secondary">
+                      <label htmlFor={`ha-${cluster.id}`} className="text-sm font-medium text-blueprint-text-secondary">
                         HA Enabled
                       </label>
                     </div>
                     <div className="flex items-center gap-2">
                       <input
                         type="checkbox"
-                        id={`drs-${a.id}`}
-                        checked={a.drsEnabled}
-                        onChange={(r) =>
-                          G(a.id, {
-                            drsEnabled: r.target.checked,
+                        id={`drs-${cluster.id}`}
+                        checked={cluster.drsEnabled}
+                        onChange={(event) =>
+                          onUpdateCluster(cluster.id, {
+                            drsEnabled: event.target.checked,
                           })
                         }
                         className="w-4 h-4 rounded-sm border-blueprint-border bg-blueprint-bg text-blueprint-cyan focus:ring-blueprint-cyan"
                       />
-                      <label htmlFor={`drs-${a.id}`} className="text-sm font-medium text-blueprint-text-secondary">
+                      <label
+                        htmlFor={`drs-${cluster.id}`}
+                        className="text-sm font-medium text-blueprint-text-secondary"
+                      >
                         DRS Enabled
                       </label>
                     </div>
-                    <Ft
-                      clusterId={a.id}
-                      origin={a.origin}
-                      onChange={(r) =>
-                        G(a.id, {
-                          origin: r,
+                    <ClusterOriginSelect
+                      clusterId={cluster.id}
+                      origin={cluster.origin}
+                      onChange={(origin) =>
+                        onUpdateCluster(cluster.id, {
+                          origin,
                         })
                       }
                     />
                   </div>
-                  {Z && Z.length > 0 && ge && (
+                  {availabilityZones && availabilityZones.length > 0 && onAutoAssignHosts && (
                     <div className="flex justify-end mb-2">
                       <button
-                        onClick={() => ge(a.id)}
+                        onClick={() => onAutoAssignHosts(cluster.id)}
                         className="px-3 py-1.5 text-xs font-medium bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-sm hover:bg-cyan-500/30 transition-colors flex items-center gap-1.5"
                       >
-                        <Oe size={14} />
+                        <WandSparkles size={14} />
                         Auto-Assign AZ & Rack
                       </button>
                     </div>
                   )}
-                  <Dt
-                    cluster={a}
-                    onUpdateHosts={d}
-                    managementSubnet={q}
-                    dnsDomain={ne}
-                    vmotionSubnet={pe}
-                    vtepSubnet={ae}
-                    vsanSubnet={te}
-                    managementGateway={xe}
-                    vmotionGateway={ue}
-                    vtepGateway={y}
-                    vsanGateway={D}
+                  <ClusterHostTable
+                    cluster={cluster}
+                    onUpdateHosts={onUpdateClusterHosts}
+                    managementSubnet={managementSubnet}
+                    dnsDomain={dnsDomain}
+                    vmotionSubnet={vmotionSubnet}
+                    vtepSubnet={vtepSubnet}
+                    vsanSubnet={vsanSubnet}
+                    managementGateway={managementGateway}
+                    vmotionGateway={vmotionGateway}
+                    vtepGateway={vtepGateway}
+                    vsanGateway={vsanGateway}
                     nfsSubnet={nfsSubnet}
                     nfsGateway={nfsGateway}
-                    storageType={le(a, s.storageType).type}
-                    onUpdateSegmentGateway={X}
-                    startingHostIndex={s.clusters.slice(0, C).reduce((r, N) => r + N.hostCount, 0)}
+                    storageType={clusterStorageType(cluster, managementDomain.storageType).type}
+                    onUpdateSegmentGateway={onUpdateSegmentGateway}
+                    startingHostIndex={managementDomain.clusters
+                      .slice(0, clusterIndex)
+                      .reduce((sum, previousCluster) => sum + previousCluster.hostCount, 0)}
                     storageColumnLabel={(() => {
-                      const r = le(a, s.storageType).type;
-                      if (r === "nfs") {
+                      const storageTypeName = clusterStorageType(cluster, managementDomain.storageType).type;
+                      if (storageTypeName === "nfs") {
                         return "NFS IP";
-                      } else if (r === "fc-vmfs") {
+                      } else if (storageTypeName === "fc-vmfs") {
                         return "Storage IP";
                       } else {
                         return "vSAN IP";
                       }
                     })()}
-                    stretchedClusterEnabled={((Y = a.stretchedCluster) == null ? undefined : Y.enabled) || U}
-                    preferredSiteName={F}
-                    secondarySiteName={$}
-                    onHostSiteChange={(r, N) => (_ == null ? undefined : _(r, N, a.id))}
-                    availabilityZones={Z}
-                    onHostPlacementChange={(r, N) => (ie == null ? undefined : ie(r, N, a.id))}
+                    stretchedClusterEnabled={
+                      ((stretchedForHostTable = cluster.stretchedCluster) == null
+                        ? undefined
+                        : stretchedForHostTable.enabled) || stretchedClusterEnabled
+                    }
+                    preferredSiteName={preferredSiteName}
+                    secondarySiteName={secondarySiteName}
+                    onHostSiteChange={(hostId, site) =>
+                      onHostSiteChange == null ? undefined : onHostSiteChange(hostId, site, cluster.id)
+                    }
+                    availabilityZones={availabilityZones}
+                    onHostPlacementChange={(hostId, placement) =>
+                      onHostPlacementChange == null ? undefined : onHostPlacementChange(hostId, placement, cluster.id)
+                    }
                   />
-                  {fe && ye && Se && (
-                    <Pt
-                      clusterId={a.id}
-                      clusterName={a.name}
-                      additionalStorage={a.additionalStorage || []}
-                      onAdd={() => fe(a.id)}
-                      onUpdate={(r, N) => ye(a.id, r, N)}
-                      onRemove={(r) => Se(a.id, r)}
+                  {onAddClusterStorage && onUpdateClusterStorage && onRemoveClusterStorage && (
+                    <AdditionalStorageList
+                      clusterId={cluster.id}
+                      clusterName={cluster.name}
+                      additionalStorage={cluster.additionalStorage || []}
+                      onAdd={() => onAddClusterStorage(cluster.id)}
+                      onUpdate={(storageIndex, updates) => onUpdateClusterStorage(cluster.id, storageIndex, updates)}
+                      onRemove={(storageIndex) => onRemoveClusterStorage(cluster.id, storageIndex)}
                       accentColor="blueprint-cyan"
-                      primaryStorageType={le(a, s.storageType).type}
+                      primaryStorageType={clusterStorageType(cluster, managementDomain.storageType).type}
                     />
                   )}
-                  {vcfx.isConsolidatedDomain(s) && (
-                    <_Component5
-                      cluster={a}
-                      domainClusterCount={s.clusters.length}
-                      availabilityZones={Z}
-                      onUpdate={(r) =>
-                        G(a.id, {
+                  {vcfx.isConsolidatedDomain(managementDomain) && (
+                    <SupervisorSettings
+                      cluster={cluster}
+                      domainClusterCount={managementDomain.clusters.length}
+                      availabilityZones={availabilityZones}
+                      onUpdate={(supervisorUpdates) =>
+                        onUpdateCluster(cluster.id, {
                           supervisorCluster: {
-                            ...a.supervisorCluster,
-                            ...r,
+                            ...cluster.supervisorCluster,
+                            ...supervisorUpdates,
                           },
                         })
                       }
-                      onAddCluster={p}
+                      onAddCluster={onAddCluster}
                     />
                   )}
                 </div>
@@ -1606,55 +1674,58 @@ function _Component10({
       <div className="pt-4 border-t border-blueprint-border">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-blueprint-cyan uppercase tracking-wider">Storage Summary</h3>
-          {be && (
+          {onSetStorageModel && (
             <div className="flex rounded-lg border border-blueprint-border overflow-hidden">
-              {["hci", "disaggregated", "mixed"].map((a) => (
+              {["hci", "disaggregated", "mixed"].map((storageModel) => (
                 <button
-                  onClick={() => be(a)}
-                  className={`px-3 py-1 text-xs font-medium transition-colors ${(s.storageModel ?? "hci") === a ? "bg-blueprint-cyan/20 text-blueprint-cyan" : "bg-blueprint-bg-hover text-blueprint-text-dim hover:text-blueprint-white"}`}
-                  key={a}
+                  onClick={() => onSetStorageModel(storageModel)}
+                  className={`px-3 py-1 text-xs font-medium transition-colors ${(managementDomain.storageModel ?? "hci") === storageModel ? "bg-blueprint-cyan/20 text-blueprint-cyan" : "bg-blueprint-bg-hover text-blueprint-text-dim hover:text-blueprint-white"}`}
+                  key={storageModel}
                 >
-                  {a === "hci" ? "HCI" : a === "disaggregated" ? "Disaggregated" : "Mixed"}
+                  {storageModel === "hci" ? "HCI" : storageModel === "disaggregated" ? "Disaggregated" : "Mixed"}
                 </button>
               ))}
             </div>
           )}
         </div>
-        {(s.storageModel ?? "hci") === "disaggregated" && (
+        {(managementDomain.storageModel ?? "hci") === "disaggregated" && (
           <div className="mb-3 px-3 py-2 bg-purple-400/10 border border-purple-400/20 rounded-sm text-xs text-purple-300">
             Management clusters consume storage via HCI Mesh from the storage clusters below. No local vSAN on compute
             hosts.
           </div>
         )}
         <div className="grid grid-cols-1 gap-2 mb-3">
-          {s.clusters.map((a) => {
-            const C = le(a, s.storageType);
-            const B =
-              C.type === "vsan-esa"
+          {managementDomain.clusters.map((cluster) => {
+            const storage = clusterStorageType(cluster, managementDomain.storageType);
+            const typeLabel =
+              storage.type === "vsan-esa"
                 ? "vSAN ESA"
-                : C.type === "vsan-osa"
+                : storage.type === "vsan-osa"
                   ? "vSAN OSA"
-                  : C.type === "fc-vmfs"
+                  : storage.type === "fc-vmfs"
                     ? "FC-VMFS"
                     : "NFS";
-            const O = C.capacityTB ? `${C.capacityTB} TB` : "";
-            const Y =
-              C.type === "nfs"
-                ? C.nfsServer
-                  ? ` — ${O ? O + ", " : ""}${C.nfsVersion || "v3"} ${C.nfsServer}${C.nfsExportPath || ""}`
-                  : ` — ${O ? O + ", " : ""}${C.nfsVersion || "v3"}${C.datastoreName ? ", " + C.datastoreName : ""}`
-                : C.type === "vsan-osa" || C.type === "vsan-esa"
-                  ? ` — ${O ? O + ", " : ""}FTT=${C.ftt}${C.datastoreName ? ", " + C.datastoreName : ""}`
-                  : C.type === "fc-vmfs"
-                    ? ` — ${O ? O + (C.fcDatastoreName ? ", " : "") : ""}${C.fcDatastoreName || ""}`
-                    : O
-                      ? ` — ${O}`
+            const capacity = storage.capacityTB ? `${storage.capacityTB} TB` : "";
+            const details =
+              storage.type === "nfs"
+                ? storage.nfsServer
+                  ? ` — ${capacity ? capacity + ", " : ""}${storage.nfsVersion || "v3"} ${storage.nfsServer}${storage.nfsExportPath || ""}`
+                  : ` — ${capacity ? capacity + ", " : ""}${storage.nfsVersion || "v3"}${storage.datastoreName ? ", " + storage.datastoreName : ""}`
+                : storage.type === "vsan-osa" || storage.type === "vsan-esa"
+                  ? ` — ${capacity ? capacity + ", " : ""}FTT=${storage.ftt}${storage.datastoreName ? ", " + storage.datastoreName : ""}`
+                  : storage.type === "fc-vmfs"
+                    ? ` — ${capacity ? capacity + (storage.fcDatastoreName ? ", " : "") : ""}${storage.fcDatastoreName || ""}`
+                    : capacity
+                      ? ` — ${capacity}`
                       : "";
             return (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-blueprint-bg-hover rounded text-xs" key={a.id}>
-                <span className="text-blueprint-cyan font-medium">{a.name}:</span>
-                <span className="text-blueprint-white">{B}</span>
-                <span className="text-blueprint-text-dim">{Y}</span>
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 bg-blueprint-bg-hover rounded text-xs"
+                key={cluster.id}
+              >
+                <span className="text-blueprint-cyan font-medium">{cluster.name}:</span>
+                <span className="text-blueprint-white">{typeLabel}</span>
+                <span className="text-blueprint-text-dim">{details}</span>
               </div>
             );
           })}
@@ -1662,41 +1733,44 @@ function _Component10({
         <p className="text-xs text-blueprint-text-dim italic mb-3">
           Storage is configured per cluster. Expand each cluster above to change storage type and details.
         </p>
-        {(s.storageModel ?? "hci") !== "hci" && je && he && oe && (
-          <Mt
-            storageClusters={s.storageClusters ?? []}
-            onAdd={je}
-            onUpdate={he}
-            onRemove={oe}
-            availabilityZones={Z}
-            faultDomains={ce}
-          />
-        )}
+        {(managementDomain.storageModel ?? "hci") !== "hci" &&
+          onAddStorageCluster &&
+          onUpdateStorageCluster &&
+          onRemoveStorageCluster && (
+            <StorageClusterList
+              storageClusters={managementDomain.storageClusters ?? []}
+              onAdd={onAddStorageCluster}
+              onUpdate={onUpdateStorageCluster}
+              onRemove={onRemoveStorageCluster}
+              availabilityZones={availabilityZones}
+              faultDomains={faultDomains}
+            />
+          )}
       </div>
       <div className="mt-4 pt-4 border-t border-blueprint-border">
         <div className="grid grid-cols-4 gap-4 text-sm">
           <div className="bp-stat-card p-3">
             <div className="text-blueprint-cyan font-medium text-xs uppercase tracking-wider">Clusters</div>
-            <div className="text-xl font-bold text-blueprint-white bp-mono">{x.clusterCount}</div>
+            <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.clusterCount}</div>
           </div>
           <div className="bp-stat-card p-3">
             <div className="text-blueprint-cyan font-medium text-xs uppercase tracking-wider">Total Hosts</div>
-            <div className="text-xl font-bold text-blueprint-white bp-mono">{x.totalHosts}</div>
+            <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalHosts}</div>
           </div>
           <div className="bp-stat-card p-3">
             <div className="text-blueprint-cyan font-medium text-xs tracking-wider">TOTAL pCPUs</div>
-            <div className="text-xl font-bold text-blueprint-white bp-mono">{x.totalCpu}</div>
+            <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalCpu}</div>
           </div>
           <div className="bp-stat-card p-3">
             <div className="text-blueprint-cyan font-medium text-xs uppercase tracking-wider">Total RAM</div>
-            <div className="text-xl font-bold text-blueprint-white bp-mono">{x.totalRamTB} TB</div>
+            <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalRamTB} TB</div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-const $t = [
+const APPLIANCE_SUBNET_MASKS = [
   {
     mask: "255.255.255.0",
     label: "/24 (255.255.255.0)",
@@ -1714,8 +1788,8 @@ const $t = [
     label: "/16 (255.255.0.0)",
   },
 ];
-const os = $t.map((s) => s.mask);
-const Re = [
+const APPLIANCE_SUBNET_MASK_VALUES = APPLIANCE_SUBNET_MASKS.map((option) => option.mask);
+const NODE_SUBNET_MASKS = [
   {
     mask: "255.255.255.0",
     label: "/24",
@@ -1729,17 +1803,17 @@ const Re = [
     label: "/16",
   },
 ];
-const ot = Re.map((s) => s.mask);
-const ct = [1, 2, 3, 4, 5, 6];
-const dt = [1, 2, 3, 4, 5, 6, 8];
-const pt = [2, 3, 4, 5, 6, 8, 10];
-const xt = [2, 4, 8, 16, 32];
-const Fe = [
+const NODE_SUBNET_MASK_VALUES = NODE_SUBNET_MASKS.map((option) => option.mask);
+const APPLIANCE_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6];
+const SE_GROUP_OPTIONS = [1, 2, 3, 4, 5, 6, 8];
+const SES_PER_GROUP_OPTIONS = [2, 3, 4, 5, 6, 8, 10];
+const VCPUS_PER_SE_OPTIONS = [2, 4, 8, 16, 32];
+const WLD_APPLIANCES = [
   {
     key: "vCenterServer",
     name: "vCenter Server",
     description: "vSphere management for workload domain",
-    icon: Be,
+    icon: Server,
     isClustered: false,
     isRequired: true,
   },
@@ -1747,7 +1821,7 @@ const Fe = [
     key: "nsxManager",
     name: "NSX Manager Cluster",
     description: "NSX-T management plane",
-    icon: Zt,
+    icon: Network,
     isClustered: true,
     nodeCount: 3,
     hasVIP: true,
@@ -1757,7 +1831,7 @@ const Fe = [
     key: "nsxEdge",
     name: "NSX Edge Nodes",
     description: "NSX-T data plane",
-    icon: _e,
+    icon: Shield,
     isClustered: false,
     isArray: true,
     isRequired: true,
@@ -1766,7 +1840,7 @@ const Fe = [
     key: "aviLoadBalancer",
     name: "AVI Load Balancer",
     description: "Application load balancing (optional)",
-    icon: At,
+    icon: Layers,
     isClustered: true,
     nodeCount: 3,
     hasVIP: true,
@@ -1776,413 +1850,453 @@ const Fe = [
     key: "securityServicesPlatform",
     name: "Security Services Platform",
     description: "Distributed security services (optional)",
-    icon: _e,
+    icon: Shield,
     isClustered: false,
     isRequired: false,
   },
 ];
-const cs = "255.255.255.0";
-function _Component0({
-  applianceIPs: s,
-  onUpdate: f,
-  networkGateway: m = "",
-  networkSubnetMask: p = cs,
-  domainName: G = "workload",
-  dnsDomain: h,
-  vmRequirements: g,
-  onUpdateVMRequirements: b,
-  aviSeConfig: A,
-  onUpdateAviSeConfig: d,
-  managementSubnet: q,
-  applianceSubnet: ne,
-  managementApplianceIPs: pe,
-  occupiedIPs: ae = new Set(),
+const DEFAULT_SUBNET_MASK = "255.255.255.0";
+function WorkloadApplianceIps({
+  applianceIPs,
+  onUpdate,
+  networkGateway = "",
+  networkSubnetMask = DEFAULT_SUBNET_MASK,
+  domainName = "workload",
+  dnsDomain,
+  vmRequirements,
+  onUpdateVMRequirements,
+  aviSeConfig,
+  onUpdateAviSeConfig,
+  managementSubnet,
+  applianceSubnet,
+  managementApplianceIPs,
+  occupiedIPs = new Set(),
 }) {
-  var he;
-  var oe;
-  var ce;
-  const te = (h == null ? undefined : h.trim()) || kt;
-  const xe = T((o) => o.design.version);
-  const ue = Et(xe ?? "");
-  const y = ue && (he = g == null ? undefined : g.nsxManagers) != null && !!he.sharedWithManagement;
-  const [D, X] = I.useState(new Set(["vCenterServer", "nsxManager"]));
-  const U = ne || q;
-  const me = I.useCallback(() => {
-    var N;
-    const o = U ? es(U) : null;
-    if (!o) {
+  var nsxManagersReq;
+  var edgesForDeps;
+  var vcenterForDeps;
+  const dnsSuffix = (dnsDomain == null ? undefined : dnsDomain.trim()) || DEFAULT_DNS_DOMAIN;
+  const version = useDesignStore((state) => state.design.version);
+  const is91 = isVcf91(version ?? "");
+  const nsxSharedWithManagement =
+    is91 &&
+    (nsxManagersReq = vmRequirements == null ? undefined : vmRequirements.nsxManagers) != null &&
+    !!nsxManagersReq.sharedWithManagement;
+  const [expandedSections, setExpandedSections] = React.useState(new Set(["vCenterServer", "nsxManager"]));
+  const applianceNetwork = applianceSubnet || managementSubnet;
+  const autoFillIps = React.useCallback(() => {
+    var existingEdges;
+    const cidr = applianceNetwork ? parseCidrBase(applianceNetwork) : null;
+    if (!cidr) {
       return;
     }
-    const l = `${o.baseOctets}.1`;
-    const x = p;
-    let j = 19;
-    if (pe) {
-      const M = ((u) => {
-        var i;
-        const k = [];
-        const R = (E) => {
-          if (!E) {
+    const gateway = `${cidr.baseOctets}.1`;
+    const subnetMask = networkSubnetMask;
+    let lastOctet = 19;
+    if (managementApplianceIPs) {
+      const usedOctets = ((mgmtIps) => {
+        var nodes;
+        const octets = [];
+        const addOctet = (ip) => {
+          if (!ip) {
             return;
           }
-          const z = E.split(".");
-          if (z.length === 4) {
-            k.push(parseInt(z[3], 10));
+          const parts = ip.split(".");
+          if (parts.length === 4) {
+            octets.push(parseInt(parts[3], 10));
           }
         };
-        const W = u.sddcManager;
-        R(W == null ? undefined : W.ipAddress);
-        const ee = u.vCenterServer;
-        R(ee == null ? undefined : ee.ipAddress);
-        const V = u.securityServicesPlatform;
-        R(V == null ? undefined : V.ipAddress);
-        for (const E of ["nsxManager", "vcfOperations", "vcfAutomation", "identityBroker", "aviLoadBalancer"]) {
-          const z = u[E];
-          if (z != null && z.vip) {
-            R(z.vip);
+        const sddcManager = mgmtIps.sddcManager;
+        addOctet(sddcManager == null ? undefined : sddcManager.ipAddress);
+        const vcenter = mgmtIps.vCenterServer;
+        addOctet(vcenter == null ? undefined : vcenter.ipAddress);
+        const ssp = mgmtIps.securityServicesPlatform;
+        addOctet(ssp == null ? undefined : ssp.ipAddress);
+        for (const key of ["nsxManager", "vcfOperations", "vcfAutomation", "identityBroker", "aviLoadBalancer"]) {
+          const appliance = mgmtIps[key];
+          if (appliance != null && appliance.vip) {
+            addOctet(appliance.vip);
           }
-          if ((i = z == null ? undefined : z.nodes) != null) {
-            i.forEach((n) => R(n.ipAddress));
+          if ((nodes = appliance == null ? undefined : appliance.nodes) != null) {
+            nodes.forEach((node) => addOctet(node.ipAddress));
           }
         }
-        if (u.nsxEdge && Array.isArray(u.nsxEdge)) {
-          u.nsxEdge.forEach((E) => R(E.ipAddress));
+        if (mgmtIps.nsxEdge && Array.isArray(mgmtIps.nsxEdge)) {
+          mgmtIps.nsxEdge.forEach((edge) => addOctet(edge.ipAddress));
         }
-        return k;
-      })(pe);
-      if (M.length > 0) {
-        j = Math.max(...M);
+        return octets;
+      })(managementApplianceIPs);
+      if (usedOctets.length > 0) {
+        lastOctet = Math.max(...usedOctets);
       }
     }
-    let a = j + 1;
-    const C = () => {
-      while (a <= 254 && ae.has(`${o.baseOctets}.${a}`)) {
-        a++;
+    let nextOctet = lastOctet + 1;
+    const skipOccupied = () => {
+      while (nextOctet <= 254 && occupiedIPs.has(`${cidr.baseOctets}.${nextOctet}`)) {
+        nextOctet++;
       }
-      return a;
+      return nextOctet;
     };
-    const B = (c) => {
-      C();
-      const M = `${o.baseOctets}.${a}`;
-      a++;
+    const nextAppliance = (hostname) => {
+      skipOccupied();
+      const ipAddress = `${cidr.baseOctets}.${nextOctet}`;
+      nextOctet++;
       return {
-        hostname: c,
-        ipAddress: M,
-        subnetMask: x,
-        gateway: l,
+        hostname,
+        ipAddress,
+        subnetMask,
+        gateway,
       };
     };
-    const O = (c, M) => {
-      const u = `${o.baseOctets}.${a}`;
-      a++;
-      const k = Array.from(
+    const nextCluster = (prefix, nodeCount) => {
+      const vip = `${cidr.baseOctets}.${nextOctet}`;
+      nextOctet++;
+      const nodes = Array.from(
         {
-          length: M,
+          length: nodeCount,
         },
-        (R, W) => B(`${c}${String(W + 1).padStart(2, "0")}.${te}`),
+        (unused, index) => nextAppliance(`${prefix}${String(index + 1).padStart(2, "0")}.${dnsSuffix}`),
       );
       return {
-        vip: u,
-        nodes: k,
+        vip,
+        nodes,
       };
     };
-    const Y = ((N = s == null ? undefined : s.nsxEdge) == null ? undefined : N.length) || 2;
-    const r = {
-      vCenterServer: B(`${G}-vcenter.${te}`),
-      nsxManager: O(`${G}-nsx-mgr`, 3),
+    const edgeCount =
+      ((existingEdges = applianceIPs == null ? undefined : applianceIPs.nsxEdge) == null
+        ? undefined
+        : existingEdges.length) || 2;
+    const ips = {
+      vCenterServer: nextAppliance(`${domainName}-vcenter.${dnsSuffix}`),
+      nsxManager: nextCluster(`${domainName}-nsx-mgr`, 3),
       nsxEdge: Array.from(
         {
-          length: Y,
+          length: edgeCount,
         },
-        (c, M) => B(`${G}-nsx-edge-${String(M + 1).padStart(2, "0")}.${te}`),
+        (unused, index) => nextAppliance(`${domainName}-nsx-edge-${String(index + 1).padStart(2, "0")}.${dnsSuffix}`),
       ),
     };
-    f(r);
-  }, [U, p, f, G, te, (oe = s == null ? undefined : s.nsxEdge) == null ? undefined : oe.length, pe, ae]);
-  const se = I.useRef(U);
-  I.useEffect(() => {
-    var o;
-    var l;
-    if (
-      se.current !== U &&
-      U &&
-      (((o = s == null ? undefined : s.vCenterServer) != null && o.ipAddress) ||
-        ((l = s == null ? undefined : s.nsxManager) != null && l.vip))
-    ) {
-      me();
-    }
-    se.current = U;
+    onUpdate(ips);
   }, [
-    U,
-    (ce = s == null ? undefined : s.vCenterServer) == null ? undefined : ce.ipAddress,
-    s == null ? undefined : s.nsxManager,
-    me,
+    applianceNetwork,
+    networkSubnetMask,
+    onUpdate,
+    domainName,
+    dnsSuffix,
+    (edgesForDeps = applianceIPs == null ? undefined : applianceIPs.nsxEdge) == null ? undefined : edgesForDeps.length,
+    managementApplianceIPs,
+    occupiedIPs,
   ]);
-  const F = (o) => {
-    X((l) => {
-      const x = new Set(l);
-      if (x.has(o)) {
-        x.delete(o);
+  const previousNetwork = React.useRef(applianceNetwork);
+  React.useEffect(() => {
+    var vcenter;
+    var nsxManager;
+    if (
+      previousNetwork.current !== applianceNetwork &&
+      applianceNetwork &&
+      (((vcenter = applianceIPs == null ? undefined : applianceIPs.vCenterServer) != null && vcenter.ipAddress) ||
+        ((nsxManager = applianceIPs == null ? undefined : applianceIPs.nsxManager) != null && nsxManager.vip))
+    ) {
+      autoFillIps();
+    }
+    previousNetwork.current = applianceNetwork;
+  }, [
+    applianceNetwork,
+    (vcenterForDeps = applianceIPs == null ? undefined : applianceIPs.vCenterServer) == null
+      ? undefined
+      : vcenterForDeps.ipAddress,
+    applianceIPs == null ? undefined : applianceIPs.nsxManager,
+    autoFillIps,
+  ]);
+  const toggleSection = (key) => {
+    setExpandedSections((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) {
+        next.delete(key);
       } else {
-        x.add(o);
+        next.add(key);
       }
-      return x;
+      return next;
     });
   };
-  const $ = I.useCallback(
-    (o, l, x) => {
-      const j = s == null ? undefined : s[o];
-      const a = {
-        [o]: {
-          hostname: (j == null ? undefined : j.hostname) || "",
-          ipAddress: (j == null ? undefined : j.ipAddress) || "",
-          subnetMask: (j == null ? undefined : j.subnetMask) || p,
-          gateway: (j == null ? undefined : j.gateway) || m,
-          [l]: x,
+  const updateSingleAppliance = React.useCallback(
+    (key, field, value) => {
+      const current = applianceIPs == null ? undefined : applianceIPs[key];
+      const update = {
+        [key]: {
+          hostname: (current == null ? undefined : current.hostname) || "",
+          ipAddress: (current == null ? undefined : current.ipAddress) || "",
+          subnetMask: (current == null ? undefined : current.subnetMask) || networkSubnetMask,
+          gateway: (current == null ? undefined : current.gateway) || networkGateway,
+          [field]: value,
         },
       };
-      f(a);
+      onUpdate(update);
     },
-    [s, f, m, p],
+    [applianceIPs, onUpdate, networkGateway, networkSubnetMask],
   );
-  const _ = I.useCallback(
-    (o, l, x, j) => {
-      var Y;
-      var r;
-      const a = s == null ? undefined : s[o];
-      const C = Fe.find((N) => N.key === o);
-      let B = (C == null ? undefined : C.nodeCount) || 3;
-      if (o === "aviLoadBalancer" && (Y = g == null ? undefined : g.aviLoadBalancer) != null && Y.instanceCount) {
-        B = g.aviLoadBalancer.instanceCount;
-      } else if (
-        o === "securityServicesPlatform" &&
-        (r = g == null ? undefined : g.securityServicesPlatform) != null &&
-        r.instanceCount
+  const updateClusterAppliance = React.useCallback(
+    (key, nodeIndex, field, value) => {
+      var aviReq;
+      var sspReq;
+      const current = applianceIPs == null ? undefined : applianceIPs[key];
+      const definition = WLD_APPLIANCES.find((candidate) => candidate.key === key);
+      let nodeCount = (definition == null ? undefined : definition.nodeCount) || 3;
+      if (
+        key === "aviLoadBalancer" &&
+        (aviReq = vmRequirements == null ? undefined : vmRequirements.aviLoadBalancer) != null &&
+        aviReq.instanceCount
       ) {
-        B = g.securityServicesPlatform.instanceCount;
+        nodeCount = vmRequirements.aviLoadBalancer.instanceCount;
+      } else if (
+        key === "securityServicesPlatform" &&
+        (sspReq = vmRequirements == null ? undefined : vmRequirements.securityServicesPlatform) != null &&
+        sspReq.instanceCount
+      ) {
+        nodeCount = vmRequirements.securityServicesPlatform.instanceCount;
       }
-      const O =
-        (a == null ? undefined : a.nodes) ||
+      const nodes =
+        (current == null ? undefined : current.nodes) ||
         Array.from(
           {
-            length: B,
+            length: nodeCount,
           },
           () => ({
             hostname: "",
             ipAddress: "",
-            subnetMask: p,
-            gateway: m,
+            subnetMask: networkSubnetMask,
+            gateway: networkGateway,
           }),
         );
-      if (l === "vip") {
-        const N = {
-          [o]: {
-            ...a,
-            vip: x === "ipAddress" ? j : (a == null ? undefined : a.vip) || "",
-            vipHostname: x === "hostname" ? j : (a == null ? undefined : a.vipHostname) || "",
-            nodes: O,
+      if (nodeIndex === "vip") {
+        const update = {
+          [key]: {
+            ...current,
+            vip: field === "ipAddress" ? value : (current == null ? undefined : current.vip) || "",
+            vipHostname: field === "hostname" ? value : (current == null ? undefined : current.vipHostname) || "",
+            nodes,
           },
         };
-        f(N);
+        onUpdate(update);
       } else {
-        const N = O.map((M, u) => {
-          if (u !== l) {
-            return M;
+        const nextNodes = nodes.map((node, index) => {
+          if (index !== nodeIndex) {
+            return node;
           }
-          const k = {
-            ...M,
-            [x]: j,
+          const nextNode = {
+            ...node,
+            [field]: value,
           };
-          if (x === "ipAddress" && j && Ze(j)) {
-            const R = Ye(j);
-            const W = M.gateway || "";
-            if (R && (!W || W === m)) {
-              k.gateway = R;
+          if (field === "ipAddress" && value && isValidIpv4(value)) {
+            const gateway = defaultGatewayFor(value);
+            const currentGateway = node.gateway || "";
+            if (gateway && (!currentGateway || currentGateway === networkGateway)) {
+              nextNode.gateway = gateway;
             }
           }
-          return k;
+          return nextNode;
         });
-        if (l === 0 && j) {
-          if (x === "hostname") {
-            const M = j.match(/^(.+?)(\d+)(\..*)?$/);
-            if (M) {
-              const [, u, k, R = ""] = M;
-              const W = parseInt(k, 10);
-              const ee = k.length;
-              for (let V = 1; V < N.length; V++) {
-                if (!N[V].hostname) {
-                  N[V] = {
-                    ...N[V],
-                    hostname: `${u}${String(W + V).padStart(ee, "0")}${R}`,
+        if (nodeIndex === 0 && value) {
+          if (field === "hostname") {
+            const match = value.match(/^(.+?)(\d+)(\..*)?$/);
+            if (match) {
+              const [, prefix, digits, suffix = ""] = match;
+              const start = parseInt(digits, 10);
+              const width = digits.length;
+              for (let offset = 1; offset < nextNodes.length; offset++) {
+                if (!nextNodes[offset].hostname) {
+                  nextNodes[offset] = {
+                    ...nextNodes[offset],
+                    hostname: `${prefix}${String(start + offset).padStart(width, "0")}${suffix}`,
                   };
                 }
               }
             }
           }
-          if (x === "ipAddress" && Ze(j)) {
-            const M = j.split(".");
-            const u = parseInt(M[3], 10);
-            for (let k = 1; k < N.length; k++) {
-              if (!N[k].ipAddress && u + k <= 254) {
-                const R = `${M[0]}.${M[1]}.${M[2]}.${u + k}`;
-                N[k] = {
-                  ...N[k],
-                  ipAddress: R,
+          if (field === "ipAddress" && isValidIpv4(value)) {
+            const octets = value.split(".");
+            const lastOctet = parseInt(octets[3], 10);
+            for (let offset = 1; offset < nextNodes.length; offset++) {
+              if (!nextNodes[offset].ipAddress && lastOctet + offset <= 254) {
+                const ip = `${octets[0]}.${octets[1]}.${octets[2]}.${lastOctet + offset}`;
+                nextNodes[offset] = {
+                  ...nextNodes[offset],
+                  ipAddress: ip,
                 };
-                const W = Ye(R);
-                if (W && (!N[k].gateway || N[k].gateway === m)) {
-                  N[k] = {
-                    ...N[k],
-                    gateway: W,
+                const gateway = defaultGatewayFor(ip);
+                if (gateway && (!nextNodes[offset].gateway || nextNodes[offset].gateway === networkGateway)) {
+                  nextNodes[offset] = {
+                    ...nextNodes[offset],
+                    gateway,
                   };
                 }
               }
             }
           }
         }
-        const c = {
-          [o]: {
-            vip: (a == null ? undefined : a.vip) || "",
-            vipHostname: (a == null ? undefined : a.vipHostname) || "",
-            nodes: N,
+        const update = {
+          [key]: {
+            vip: (current == null ? undefined : current.vip) || "",
+            vipHostname: (current == null ? undefined : current.vipHostname) || "",
+            nodes: nextNodes,
           },
         };
-        f(c);
+        onUpdate(update);
       }
     },
-    [s, f, m, p, g],
+    [applianceIPs, onUpdate, networkGateway, networkSubnetMask, vmRequirements],
   );
-  const Z = I.useCallback(
-    (o, l, x) => {
-      const a = (
-        (s == null ? undefined : s.nsxEdge) || [
+  const updateEdge = React.useCallback(
+    (edgeIndex, field, value) => {
+      const edges = (
+        (applianceIPs == null ? undefined : applianceIPs.nsxEdge) || [
           {
             hostname: "",
             ipAddress: "",
-            subnetMask: p,
-            gateway: m,
+            subnetMask: networkSubnetMask,
+            gateway: networkGateway,
           },
           {
             hostname: "",
             ipAddress: "",
-            subnetMask: p,
-            gateway: m,
+            subnetMask: networkSubnetMask,
+            gateway: networkGateway,
           },
         ]
-      ).map((C, B) =>
-        B === o
+      ).map((edge, index) =>
+        index === edgeIndex
           ? {
-              ...C,
-              [l]: x,
+              ...edge,
+              [field]: value,
             }
-          : C,
+          : edge,
       );
-      f({
-        nsxEdge: a,
+      onUpdate({
+        nsxEdge: edges,
       });
     },
-    [s, f, m, p],
+    [applianceIPs, onUpdate, networkGateway, networkSubnetMask],
   );
-  const ie = I.useCallback(() => {
-    const o = (s == null ? undefined : s.nsxEdge) || [];
-    f({
+  const addEdge = React.useCallback(() => {
+    const edges = (applianceIPs == null ? undefined : applianceIPs.nsxEdge) || [];
+    onUpdate({
       nsxEdge: [
-        ...o,
+        ...edges,
         {
           hostname: "",
           ipAddress: "",
-          subnetMask: p,
-          gateway: m,
+          subnetMask: networkSubnetMask,
+          gateway: networkGateway,
         },
       ],
     });
-  }, [s, f, m, p]);
-  const ge = I.useCallback(
-    (o) => {
-      const l = (s == null ? undefined : s.nsxEdge) || [];
-      if (!(l.length <= 2)) {
-        f({
-          nsxEdge: l.filter((x, j) => j !== o),
+  }, [applianceIPs, onUpdate, networkGateway, networkSubnetMask]);
+  const removeEdge = React.useCallback(
+    (edgeIndex) => {
+      const edges = (applianceIPs == null ? undefined : applianceIPs.nsxEdge) || [];
+      if (!(edges.length <= 2)) {
+        onUpdate({
+          nsxEdge: edges.filter((edge, index) => index !== edgeIndex),
         });
       }
     },
-    [s, f],
+    [applianceIPs, onUpdate],
   );
-  const fe = (o) => {
-    var a;
-    var C;
-    var B;
-    var O;
-    var Y;
-    var r;
-    var N;
-    const l = s == null ? undefined : s[o.key];
-    const x = D.has(o.key);
-    const _Component6 = o.icon;
+  const renderSingleAppliance = (appliance) => {
+    var vcenterForFormFactor;
+    var vcenterForVcpu;
+    var sizeForVcpu;
+    var vcenterForMemory;
+    var sizeForMemory;
+    var vcenterForStorage;
+    var sizeForStorage;
+    const ips = applianceIPs == null ? undefined : applianceIPs[appliance.key];
+    const expanded = expandedSections.has(appliance.key);
+    const Icon = appliance.icon;
     return (
-      <div className="border border-blueprint-border rounded-lg overflow-hidden" key={o.key}>
+      <div className="border border-blueprint-border rounded-lg overflow-hidden" key={appliance.key}>
         <div
           className="flex items-center justify-between p-3 bg-blueprint-bg-hover cursor-pointer"
-          onClick={() => F(o.key)}
+          onClick={() => toggleSection(appliance.key)}
         >
           <div className="flex items-center gap-3">
-            <_Component6 size={18} className="text-blueprint-amber" />
+            <Icon size={18} className="text-blueprint-amber" />
             <div>
-              <span className="font-medium text-blueprint-white">{o.name}</span>
-              <span className="text-xs text-blueprint-text-dim ml-2">{o.description}</span>
+              <span className="font-medium text-blueprint-white">{appliance.name}</span>
+              <span className="text-xs text-blueprint-text-dim ml-2">{appliance.description}</span>
             </div>
-            {o.isRequired && (
+            {appliance.isRequired && (
               <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
                 Required
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
-            {(l == null ? undefined : l.ipAddress) && (
+            {(ips == null ? undefined : ips.ipAddress) && (
               <span className="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded-sm border border-green-500/30">
-                {l.ipAddress}
+                {ips.ipAddress}
               </span>
             )}
-            {x ? (
-              <_Component3 size={18} className="text-blueprint-text-dim" />
+            {expanded ? (
+              <ChevronUp size={18} className="text-blueprint-text-dim" />
             ) : (
-              <Ne size={18} className="text-blueprint-text-dim" />
+              <ChevronDown size={18} className="text-blueprint-text-dim" />
             )}
           </div>
         </div>
-        {x && (
+        {expanded && (
           <div className="p-4 bg-blueprint-bg-card">
-            {o.key === "vCenterServer" && g && b && (
+            {appliance.key === "vCenterServer" && vmRequirements && onUpdateVMRequirements && (
               <div className="flex items-center gap-3 mb-3 pb-3 border-b border-blueprint-border">
                 <label className="text-sm font-medium text-blueprint-text-secondary">Form Factor:</label>
                 <select
-                  value={((a = g.vCenterServer) == null ? undefined : a.formFactor) || "medium"}
-                  onChange={(c) => {
-                    const M = c.target.value;
-                    const u = It(g.vCenterServer, M);
-                    b({
-                      vCenterServer: u,
+                  value={
+                    ((vcenterForFormFactor = vmRequirements.vCenterServer) == null
+                      ? undefined
+                      : vcenterForFormFactor.formFactor) || "medium"
+                  }
+                  onChange={(event) => {
+                    const formFactor = event.target.value;
+                    const vCenterServer = applyVcenterSize(vmRequirements.vCenterServer, formFactor);
+                    onUpdateVMRequirements({
+                      vCenterServer,
                     });
                   }}
                   className="bp-input px-3 py-1.5 text-sm"
                 >
-                  {Object.keys(Te).map((c) => (
-                    <option value={c} key={c}>
-                      {c.charAt(0).toUpperCase() + c.slice(1).replace("-", " ")}
+                  {Object.keys(VCENTER_SIZES).map((formFactor) => (
+                    <option value={formFactor} key={formFactor}>
+                      {formFactor.charAt(0).toUpperCase() + formFactor.slice(1).replace("-", " ")}
                     </option>
                   ))}
                 </select>
                 <span className="text-xs text-blueprint-text-dim">
-                  {(B = Te[((C = g.vCenterServer) == null ? undefined : C.formFactor) || "medium"]) == null
+                  {(sizeForVcpu =
+                    VCENTER_SIZES[
+                      ((vcenterForVcpu = vmRequirements.vCenterServer) == null
+                        ? undefined
+                        : vcenterForVcpu.formFactor) || "medium"
+                    ]) == null
                     ? undefined
-                    : B.vcpu}{" "}
+                    : sizeForVcpu.vcpu}{" "}
                   vCPU,{" "}
-                  {(Y = Te[((O = g.vCenterServer) == null ? undefined : O.formFactor) || "medium"]) == null
+                  {(sizeForMemory =
+                    VCENTER_SIZES[
+                      ((vcenterForMemory = vmRequirements.vCenterServer) == null
+                        ? undefined
+                        : vcenterForMemory.formFactor) || "medium"
+                    ]) == null
                     ? undefined
-                    : Y.memoryGB}{" "}
+                    : sizeForMemory.memoryGB}{" "}
                   GB RAM,{" "}
-                  {(N = Te[((r = g.vCenterServer) == null ? undefined : r.formFactor) || "medium"]) == null
+                  {(sizeForStorage =
+                    VCENTER_SIZES[
+                      ((vcenterForStorage = vmRequirements.vCenterServer) == null
+                        ? undefined
+                        : vcenterForStorage.formFactor) || "medium"
+                    ]) == null
                     ? undefined
-                    : N.storageGB}{" "}
+                    : sizeForStorage.storageGB}{" "}
                   GB Storage
                 </span>
               </div>
@@ -2192,9 +2306,9 @@ function _Component0({
                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Hostname (FQDN)</label>
                 <input
                   type="text"
-                  value={(l == null ? undefined : l.hostname) || ""}
-                  onChange={(c) => $(o.key, "hostname", c.target.value)}
-                  placeholder={`${G}-${o.key.toLowerCase()}.${te}`}
+                  value={(ips == null ? undefined : ips.hostname) || ""}
+                  onChange={(event) => updateSingleAppliance(appliance.key, "hostname", event.target.value)}
+                  placeholder={`${domainName}-${appliance.key.toLowerCase()}.${dnsSuffix}`}
                   className="bp-input w-full text-sm"
                 />
               </div>
@@ -2202,8 +2316,8 @@ function _Component0({
                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">IP Address</label>
                 <input
                   type="text"
-                  value={(l == null ? undefined : l.ipAddress) || ""}
-                  onChange={(c) => $(o.key, "ipAddress", c.target.value)}
+                  value={(ips == null ? undefined : ips.ipAddress) || ""}
+                  onChange={(event) => updateSingleAppliance(appliance.key, "ipAddress", event.target.value)}
                   placeholder="10.0.200.10"
                   className="bp-input w-full text-sm"
                 />
@@ -2211,19 +2325,21 @@ function _Component0({
               <div>
                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Subnet Mask</label>
                 <select
-                  value={(l == null ? undefined : l.subnetMask) || p}
-                  onChange={(c) => $(o.key, "subnetMask", c.target.value)}
+                  value={(ips == null ? undefined : ips.subnetMask) || networkSubnetMask}
+                  onChange={(event) => updateSingleAppliance(appliance.key, "subnetMask", event.target.value)}
                   className="bp-input w-full text-sm"
                 >
-                  {((l == null ? undefined : l.subnetMask) || p) &&
-                    !os.includes((l == null ? undefined : l.subnetMask) || p) && (
-                      <option value={(l == null ? undefined : l.subnetMask) || p}>
-                        {(l == null ? undefined : l.subnetMask) || p} (imported)
+                  {((ips == null ? undefined : ips.subnetMask) || networkSubnetMask) &&
+                    !APPLIANCE_SUBNET_MASK_VALUES.includes(
+                      (ips == null ? undefined : ips.subnetMask) || networkSubnetMask,
+                    ) && (
+                      <option value={(ips == null ? undefined : ips.subnetMask) || networkSubnetMask}>
+                        {(ips == null ? undefined : ips.subnetMask) || networkSubnetMask} (imported)
                       </option>
                     )}
-                  {$t.map(({ mask: c, label: M }) => (
-                    <option value={c} key={c}>
-                      {M}
+                  {APPLIANCE_SUBNET_MASKS.map(({ mask, label }) => (
+                    <option value={mask} key={mask}>
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -2232,8 +2348,8 @@ function _Component0({
                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Gateway</label>
                 <input
                   type="text"
-                  value={(l == null ? undefined : l.gateway) || m}
-                  onChange={(c) => $(o.key, "gateway", c.target.value)}
+                  value={(ips == null ? undefined : ips.gateway) || networkGateway}
+                  onChange={(event) => updateSingleAppliance(appliance.key, "gateway", event.target.value)}
                   placeholder="10.0.200.1"
                   className="bp-input w-full text-sm"
                 />
@@ -2244,79 +2360,87 @@ function _Component0({
       </div>
     );
   };
-  const ye = (o) => {
-    var l;
-    var x;
-    if (g) {
-      if (o.key === "aviLoadBalancer") {
-        return ((l = g.aviLoadBalancer) == null ? undefined : l.instanceCount) ?? o.nodeCount ?? 3;
-      } else if (o.key === "securityServicesPlatform") {
-        return ((x = g.securityServicesPlatform) == null ? undefined : x.instanceCount) ?? o.nodeCount ?? 1;
+  const applianceCount = (appliance) => {
+    var aviReq;
+    var sspReq;
+    if (vmRequirements) {
+      if (appliance.key === "aviLoadBalancer") {
+        return (
+          ((aviReq = vmRequirements.aviLoadBalancer) == null ? undefined : aviReq.instanceCount) ??
+          appliance.nodeCount ??
+          3
+        );
+      } else if (appliance.key === "securityServicesPlatform") {
+        return (
+          ((sspReq = vmRequirements.securityServicesPlatform) == null ? undefined : sspReq.instanceCount) ??
+          appliance.nodeCount ??
+          1
+        );
       } else {
-        return o.nodeCount || 3;
+        return appliance.nodeCount || 3;
       }
     } else {
-      return o.nodeCount || 3;
+      return appliance.nodeCount || 3;
     }
   };
-  const Se = (o, l) => {
-    if (b) {
-      if (o === "aviLoadBalancer") {
-        const x = g == null ? undefined : g.aviLoadBalancer;
-        b({
+  const setApplianceCount = (key, count) => {
+    if (onUpdateVMRequirements) {
+      if (key === "aviLoadBalancer") {
+        const avi = vmRequirements == null ? undefined : vmRequirements.aviLoadBalancer;
+        onUpdateVMRequirements({
           aviLoadBalancer: {
-            enabled: (x == null ? undefined : x.enabled) ?? true,
-            formFactor: (x == null ? undefined : x.formFactor) ?? "medium",
-            vcpu: (x == null ? undefined : x.vcpu) ?? 8,
-            memoryGB: (x == null ? undefined : x.memoryGB) ?? 24,
-            storageGB: (x == null ? undefined : x.storageGB) ?? 128,
-            instanceCount: l,
+            enabled: (avi == null ? undefined : avi.enabled) ?? true,
+            formFactor: (avi == null ? undefined : avi.formFactor) ?? "medium",
+            vcpu: (avi == null ? undefined : avi.vcpu) ?? 8,
+            memoryGB: (avi == null ? undefined : avi.memoryGB) ?? 24,
+            storageGB: (avi == null ? undefined : avi.storageGB) ?? 128,
+            instanceCount: count,
           },
         });
-      } else if (o === "securityServicesPlatform") {
-        const x = g == null ? undefined : g.securityServicesPlatform;
-        b({
+      } else if (key === "securityServicesPlatform") {
+        const ssp = vmRequirements == null ? undefined : vmRequirements.securityServicesPlatform;
+        onUpdateVMRequirements({
           securityServicesPlatform: {
-            enabled: (x == null ? undefined : x.enabled) ?? true,
-            formFactor: (x == null ? undefined : x.formFactor) ?? "medium",
-            vcpu: (x == null ? undefined : x.vcpu) ?? 4,
-            memoryGB: (x == null ? undefined : x.memoryGB) ?? 8,
-            storageGB: (x == null ? undefined : x.storageGB) ?? 64,
-            instanceCount: l,
+            enabled: (ssp == null ? undefined : ssp.enabled) ?? true,
+            formFactor: (ssp == null ? undefined : ssp.formFactor) ?? "medium",
+            vcpu: (ssp == null ? undefined : ssp.vcpu) ?? 4,
+            memoryGB: (ssp == null ? undefined : ssp.memoryGB) ?? 8,
+            storageGB: (ssp == null ? undefined : ssp.storageGB) ?? 64,
+            instanceCount: count,
           },
         });
       }
     }
   };
-  const be = (o) => {
-    var B;
-    var O;
-    var Y;
-    var r;
-    var N;
-    var c;
-    var M;
-    const l = s == null ? undefined : s[o.key];
-    const x = D.has(o.key);
-    const _Component7 = o.icon;
-    const a = ye(o);
-    const C = !o.isRequired && b;
+  const renderClusterAppliance = (appliance) => {
+    var nsxForFormFactor;
+    var nsxForVcpu;
+    var sizeForVcpu;
+    var nsxForMemory;
+    var sizeForMemory;
+    var nsxForStorage;
+    var sizeForStorage;
+    const ips = applianceIPs == null ? undefined : applianceIPs[appliance.key];
+    const expanded = expandedSections.has(appliance.key);
+    const Icon = appliance.icon;
+    const nodeCount = applianceCount(appliance);
+    const canChangeCount = !appliance.isRequired && onUpdateVMRequirements;
     return (
-      <div className="border border-blueprint-border rounded-lg overflow-hidden" key={o.key}>
+      <div className="border border-blueprint-border rounded-lg overflow-hidden" key={appliance.key}>
         <div
           className="flex items-center justify-between p-3 bg-blueprint-bg-hover cursor-pointer"
-          onClick={() => F(o.key)}
+          onClick={() => toggleSection(appliance.key)}
         >
           <div className="flex items-center gap-3">
-            <_Component7 size={18} className="text-blueprint-amber" />
+            <Icon size={18} className="text-blueprint-amber" />
             <div>
-              <span className="font-medium text-blueprint-white">{o.name}</span>
-              <span className="text-xs text-blueprint-text-dim ml-2">{o.description}</span>
+              <span className="font-medium text-blueprint-white">{appliance.name}</span>
+              <span className="text-xs text-blueprint-text-dim ml-2">{appliance.description}</span>
               <span className="text-xs text-blueprint-amber ml-2">
-                ({a} node{a !== 1 ? "s" : ""})
+                ({nodeCount} node{nodeCount !== 1 ? "s" : ""})
               </span>
             </div>
-            {o.isRequired ? (
+            {appliance.isRequired ? (
               <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
                 Required
               </span>
@@ -2327,31 +2451,31 @@ function _Component0({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {((l == null ? undefined : l.vip) || (l == null ? undefined : l.vipHostname)) && (
+            {((ips == null ? undefined : ips.vip) || (ips == null ? undefined : ips.vipHostname)) && (
               <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-1 rounded-sm border border-purple-500/30">
-                VIP: {l.vipHostname ? `${l.vipHostname} (${l.vip || "—"})` : l.vip}
+                VIP: {ips.vipHostname ? `${ips.vipHostname} (${ips.vip || "—"})` : ips.vip}
               </span>
             )}
-            {x ? (
-              <_Component3 size={18} className="text-blueprint-text-dim" />
+            {expanded ? (
+              <ChevronUp size={18} className="text-blueprint-text-dim" />
             ) : (
-              <Ne size={18} className="text-blueprint-text-dim" />
+              <ChevronDown size={18} className="text-blueprint-text-dim" />
             )}
           </div>
         </div>
-        {x && (
+        {expanded && (
           <div className="p-4 bg-blueprint-bg-card space-y-4">
-            {o.key === "nsxManager" && ue && g && b && (
+            {appliance.key === "nsxManager" && is91 && vmRequirements && onUpdateVMRequirements && (
               <label className="flex items-start gap-3 pb-3 border-b border-blueprint-border cursor-pointer">
                 <input
                   type="checkbox"
                   className="mt-0.5"
-                  checked={y}
-                  onChange={(u) =>
-                    b({
+                  checked={nsxSharedWithManagement}
+                  onChange={(event) =>
+                    onUpdateVMRequirements({
                       nsxManagers: {
-                        ...g.nsxManagers,
-                        sharedWithManagement: u.target.checked,
+                        ...vmRequirements.nsxManagers,
+                        sharedWithManagement: event.target.checked,
                       },
                     })
                   }
@@ -2365,63 +2489,81 @@ function _Component0({
                 </span>
               </label>
             )}
-            {o.key === "nsxManager" && !y && g && b && (
+            {appliance.key === "nsxManager" && !nsxSharedWithManagement && vmRequirements && onUpdateVMRequirements && (
               <div className="flex items-center gap-3 pb-3 border-b border-blueprint-border">
                 <label className="text-sm font-medium text-blueprint-text-secondary">Form Factor:</label>
                 <select
-                  value={((B = g.nsxManagers) == null ? undefined : B.formFactor) || "medium"}
-                  onChange={(u) => {
-                    const k = u.target.value;
-                    const R = Wt(g.nsxManagers, k);
-                    b({
-                      nsxManagers: R,
+                  value={
+                    ((nsxForFormFactor = vmRequirements.nsxManagers) == null
+                      ? undefined
+                      : nsxForFormFactor.formFactor) || "medium"
+                  }
+                  onChange={(event) => {
+                    const formFactor = event.target.value;
+                    const nsxManagers = applyNsxManagerSize(vmRequirements.nsxManagers, formFactor);
+                    onUpdateVMRequirements({
+                      nsxManagers,
                     });
                   }}
                   className="bp-input px-3 py-1.5 text-sm"
                 >
-                  {Object.keys(De).map((u) => (
-                    <option value={u} key={u}>
-                      {u.charAt(0).toUpperCase() + u.slice(1)}
+                  {Object.keys(NSX_MANAGER_SIZES).map((formFactor) => (
+                    <option value={formFactor} key={formFactor}>
+                      {formFactor.charAt(0).toUpperCase() + formFactor.slice(1)}
                     </option>
                   ))}
                 </select>
                 <span className="text-xs text-blueprint-text-dim">
-                  {(Y = De[((O = g.nsxManagers) == null ? undefined : O.formFactor) || "medium"]) == null
+                  {(sizeForVcpu =
+                    NSX_MANAGER_SIZES[
+                      ((nsxForVcpu = vmRequirements.nsxManagers) == null ? undefined : nsxForVcpu.formFactor) ||
+                        "medium"
+                    ]) == null
                     ? undefined
-                    : Y.vcpu}{" "}
+                    : sizeForVcpu.vcpu}{" "}
                   vCPU,{" "}
-                  {(N = De[((r = g.nsxManagers) == null ? undefined : r.formFactor) || "medium"]) == null
+                  {(sizeForMemory =
+                    NSX_MANAGER_SIZES[
+                      ((nsxForMemory = vmRequirements.nsxManagers) == null ? undefined : nsxForMemory.formFactor) ||
+                        "medium"
+                    ]) == null
                     ? undefined
-                    : N.memoryGB}{" "}
+                    : sizeForMemory.memoryGB}{" "}
                   GB RAM,{" "}
-                  {(M = De[((c = g.nsxManagers) == null ? undefined : c.formFactor) || "medium"]) == null
+                  {(sizeForStorage =
+                    NSX_MANAGER_SIZES[
+                      ((nsxForStorage = vmRequirements.nsxManagers) == null ? undefined : nsxForStorage.formFactor) ||
+                        "medium"
+                    ]) == null
                     ? undefined
-                    : M.storageGB}{" "}
+                    : sizeForStorage.storageGB}{" "}
                   GB Storage
                 </span>
               </div>
             )}
-            {C && (
+            {canChangeCount && (
               <div className="pb-3 border-b border-blueprint-border">
                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                   Number of Appliances
                 </label>
                 <select
-                  value={a}
-                  onChange={(u) => Se(o.key, parseInt(u.target.value, 10))}
-                  onClick={(u) => u.stopPropagation()}
+                  value={nodeCount}
+                  onChange={(event) => setApplianceCount(appliance.key, parseInt(event.target.value, 10))}
+                  onClick={(event) => event.stopPropagation()}
                   className="bp-input w-32 text-sm"
                 >
-                  {Number.isFinite(a) && !ct.includes(a) && <option value={a}>{a} (imported)</option>}
-                  {ct.map((u) => (
-                    <option value={u} key={u}>
-                      {u}
+                  {Number.isFinite(nodeCount) && !APPLIANCE_COUNT_OPTIONS.includes(nodeCount) && (
+                    <option value={nodeCount}>{nodeCount} (imported)</option>
+                  )}
+                  {APPLIANCE_COUNT_OPTIONS.map((count) => (
+                    <option value={count} key={count}>
+                      {count}
                     </option>
                   ))}
                 </select>
               </div>
             )}
-            {o.hasVIP && (
+            {appliance.hasVIP && (
               <div className="pb-3 border-b border-blueprint-border">
                 <label className="block text-xs font-medium text-purple-400 mb-2">Cluster VIP (Virtual IP)</label>
                 <div className="flex gap-3">
@@ -2429,9 +2571,9 @@ function _Component0({
                     <label className="block text-xs text-blueprint-text-dim mb-1">Hostname</label>
                     <input
                       type="text"
-                      value={(l == null ? undefined : l.vipHostname) || ""}
-                      onChange={(u) => _(o.key, "vip", "hostname", u.target.value)}
-                      placeholder={`${o.key.toLowerCase()}-vip.${G}`}
+                      value={(ips == null ? undefined : ips.vipHostname) || ""}
+                      onChange={(event) => updateClusterAppliance(appliance.key, "vip", "hostname", event.target.value)}
+                      placeholder={`${appliance.key.toLowerCase()}-vip.${domainName}`}
                       className="bp-input w-64 text-sm border-purple-500/30! focus:ring-purple-500! focus:border-purple-500!"
                     />
                   </div>
@@ -2439,8 +2581,10 @@ function _Component0({
                     <label className="block text-xs text-blueprint-text-dim mb-1">IP Address</label>
                     <input
                       type="text"
-                      value={(l == null ? undefined : l.vip) || ""}
-                      onChange={(u) => _(o.key, "vip", "ipAddress", u.target.value)}
+                      value={(ips == null ? undefined : ips.vip) || ""}
+                      onChange={(event) =>
+                        updateClusterAppliance(appliance.key, "vip", "ipAddress", event.target.value)
+                      }
                       placeholder="10.0.200.50"
                       className="bp-input w-48 text-sm border-purple-500/30! focus:ring-purple-500! focus:border-purple-500!"
                     />
@@ -2450,41 +2594,46 @@ function _Component0({
             )}
             {Array.from(
               {
-                length: a,
+                length: nodeCount,
               },
-              (u, k) => {
-                var R;
-                var W;
-                var ee;
-                var V;
-                var i;
-                var E;
-                var z;
-                var n;
-                var t;
-                var w;
-                var v;
-                var K;
-                var S;
-                var ve;
-                var H;
-                var re;
+              (unused, nodeIndex) => {
+                var nodesForHostname;
+                var nodeForHostname;
+                var nodesForIp;
+                var nodeForIp;
+                var nodesForMask;
+                var nodeForMask;
+                var nodesForImportCheck;
+                var nodeForImportCheck;
+                var nodesForPresetCheck;
+                var nodeForPresetCheck;
+                var nodesForOptionValue;
+                var nodeForOptionValue;
+                var nodesForOptionLabel;
+                var nodeForOptionLabel;
+                var nodesForGateway;
+                var nodeForGateway;
                 return (
-                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end" key={k}>
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end" key={nodeIndex}>
                     <div className="md:col-span-1">
-                      <span className="text-sm font-medium text-blueprint-text-secondary">Node {k + 1}</span>
+                      <span className="text-sm font-medium text-blueprint-text-secondary">Node {nodeIndex + 1}</span>
                     </div>
                     <div>
                       <label className="block text-xs text-blueprint-text-dim mb-1">Hostname</label>
                       <input
                         type="text"
                         value={
-                          ((W = (R = l == null ? undefined : l.nodes) == null ? undefined : R[k]) == null
+                          ((nodeForHostname =
+                            (nodesForHostname = ips == null ? undefined : ips.nodes) == null
+                              ? undefined
+                              : nodesForHostname[nodeIndex]) == null
                             ? undefined
-                            : W.hostname) || ""
+                            : nodeForHostname.hostname) || ""
                         }
-                        onChange={(Q) => _(o.key, k, "hostname", Q.target.value)}
-                        placeholder={`${G}-${o.key.toLowerCase()}-${k + 1}.${te}`}
+                        onChange={(event) =>
+                          updateClusterAppliance(appliance.key, nodeIndex, "hostname", event.target.value)
+                        }
+                        placeholder={`${domainName}-${appliance.key.toLowerCase()}-${nodeIndex + 1}.${dnsSuffix}`}
                         className="bp-input w-full text-sm"
                       />
                     </div>
@@ -2493,12 +2642,17 @@ function _Component0({
                       <input
                         type="text"
                         value={
-                          ((V = (ee = l == null ? undefined : l.nodes) == null ? undefined : ee[k]) == null
+                          ((nodeForIp =
+                            (nodesForIp = ips == null ? undefined : ips.nodes) == null
+                              ? undefined
+                              : nodesForIp[nodeIndex]) == null
                             ? undefined
-                            : V.ipAddress) || ""
+                            : nodeForIp.ipAddress) || ""
                         }
-                        onChange={(Q) => _(o.key, k, "ipAddress", Q.target.value)}
-                        placeholder={`10.0.200.${51 + k}`}
+                        onChange={(event) =>
+                          updateClusterAppliance(appliance.key, nodeIndex, "ipAddress", event.target.value)
+                        }
+                        placeholder={`10.0.200.${51 + nodeIndex}`}
                         className="bp-input w-full text-sm"
                       />
                     </div>
@@ -2506,38 +2660,55 @@ function _Component0({
                       <label className="block text-xs text-blueprint-text-dim mb-1">Subnet</label>
                       <select
                         value={
-                          ((E = (i = l == null ? undefined : l.nodes) == null ? undefined : i[k]) == null
+                          ((nodeForMask =
+                            (nodesForMask = ips == null ? undefined : ips.nodes) == null
+                              ? undefined
+                              : nodesForMask[nodeIndex]) == null
                             ? undefined
-                            : E.subnetMask) || p
+                            : nodeForMask.subnetMask) || networkSubnetMask
                         }
-                        onChange={(Q) => _(o.key, k, "subnetMask", Q.target.value)}
+                        onChange={(event) =>
+                          updateClusterAppliance(appliance.key, nodeIndex, "subnetMask", event.target.value)
+                        }
                         className="bp-input w-full text-sm"
                       >
-                        {(((n = (z = l == null ? undefined : l.nodes) == null ? undefined : z[k]) == null
+                        {(((nodeForImportCheck =
+                          (nodesForImportCheck = ips == null ? undefined : ips.nodes) == null
+                            ? undefined
+                            : nodesForImportCheck[nodeIndex]) == null
                           ? undefined
-                          : n.subnetMask) ||
-                          p) &&
-                          !ot.includes(
-                            ((w = (t = l == null ? undefined : l.nodes) == null ? undefined : t[k]) == null
+                          : nodeForImportCheck.subnetMask) ||
+                          networkSubnetMask) &&
+                          !NODE_SUBNET_MASK_VALUES.includes(
+                            ((nodeForPresetCheck =
+                              (nodesForPresetCheck = ips == null ? undefined : ips.nodes) == null
+                                ? undefined
+                                : nodesForPresetCheck[nodeIndex]) == null
                               ? undefined
-                              : w.subnetMask) || p,
+                              : nodeForPresetCheck.subnetMask) || networkSubnetMask,
                           ) && (
                             <option
                               value={
-                                ((K = (v = l == null ? undefined : l.nodes) == null ? undefined : v[k]) == null
+                                ((nodeForOptionValue =
+                                  (nodesForOptionValue = ips == null ? undefined : ips.nodes) == null
+                                    ? undefined
+                                    : nodesForOptionValue[nodeIndex]) == null
                                   ? undefined
-                                  : K.subnetMask) || p
+                                  : nodeForOptionValue.subnetMask) || networkSubnetMask
                               }
                             >
-                              {((ve = (S = l == null ? undefined : l.nodes) == null ? undefined : S[k]) == null
+                              {((nodeForOptionLabel =
+                                (nodesForOptionLabel = ips == null ? undefined : ips.nodes) == null
+                                  ? undefined
+                                  : nodesForOptionLabel[nodeIndex]) == null
                                 ? undefined
-                                : ve.subnetMask) || p}{" "}
+                                : nodeForOptionLabel.subnetMask) || networkSubnetMask}{" "}
                               (imported)
                             </option>
                           )}
-                        {Re.map(({ mask: Q, label: de }) => (
-                          <option value={Q} key={Q}>
-                            {de}
+                        {NODE_SUBNET_MASKS.map(({ mask, label }) => (
+                          <option value={mask} key={mask}>
+                            {label}
                           </option>
                         ))}
                       </select>
@@ -2547,11 +2718,16 @@ function _Component0({
                       <input
                         type="text"
                         value={
-                          ((re = (H = l == null ? undefined : l.nodes) == null ? undefined : H[k]) == null
+                          ((nodeForGateway =
+                            (nodesForGateway = ips == null ? undefined : ips.nodes) == null
+                              ? undefined
+                              : nodesForGateway[nodeIndex]) == null
                             ? undefined
-                            : re.gateway) || m
+                            : nodeForGateway.gateway) || networkGateway
                         }
-                        onChange={(Q) => _(o.key, k, "gateway", Q.target.value)}
+                        onChange={(event) =>
+                          updateClusterAppliance(appliance.key, nodeIndex, "gateway", event.target.value)
+                        }
                         placeholder="10.0.200.1"
                         className="bp-input w-full text-sm"
                       />
@@ -2565,60 +2741,60 @@ function _Component0({
       </div>
     );
   };
-  const je = () => {
-    const o = (s == null ? undefined : s.nsxEdge) || [
+  const renderEdges = () => {
+    const edges = (applianceIPs == null ? undefined : applianceIPs.nsxEdge) || [
       {
         hostname: "",
         ipAddress: "",
-        subnetMask: p,
-        gateway: m,
+        subnetMask: networkSubnetMask,
+        gateway: networkGateway,
       },
       {
         hostname: "",
         ipAddress: "",
-        subnetMask: p,
-        gateway: m,
+        subnetMask: networkSubnetMask,
+        gateway: networkGateway,
       },
     ];
-    const l = D.has("nsxEdge");
+    const expanded = expandedSections.has("nsxEdge");
     return (
       <div className="border border-blueprint-border rounded-lg overflow-hidden">
         <div
           className="flex items-center justify-between p-3 bg-blueprint-bg-hover cursor-pointer"
-          onClick={() => F("nsxEdge")}
+          onClick={() => toggleSection("nsxEdge")}
         >
           <div className="flex items-center gap-3">
-            <_e size={18} className="text-blueprint-amber" />
+            <Shield size={18} className="text-blueprint-amber" />
             <div>
               <span className="font-medium text-blueprint-white">NSX Edge Nodes</span>
               <span className="text-xs text-blueprint-text-dim ml-2">NSX-T data plane</span>
-              <span className="text-xs text-blueprint-amber ml-2">({o.length} nodes)</span>
+              <span className="text-xs text-blueprint-amber ml-2">({edges.length} nodes)</span>
             </div>
             <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded-sm border border-red-500/30">
               Required
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {o.filter((x) => x.ipAddress).length > 0 && (
+            {edges.filter((edge) => edge.ipAddress).length > 0 && (
               <span className="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded-sm border border-green-500/30">
-                {o.filter((x) => x.ipAddress).length} configured
+                {edges.filter((edge) => edge.ipAddress).length} configured
               </span>
             )}
-            {l ? (
-              <_Component3 size={18} className="text-blueprint-text-dim" />
+            {expanded ? (
+              <ChevronUp size={18} className="text-blueprint-text-dim" />
             ) : (
-              <Ne size={18} className="text-blueprint-text-dim" />
+              <ChevronDown size={18} className="text-blueprint-text-dim" />
             )}
           </div>
         </div>
-        {l && (
+        {expanded && (
           <div className="p-4 bg-blueprint-bg-card space-y-3">
-            {o.map((x, j) => (
-              <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end" key={j}>
+            {edges.map((edge, index) => (
+              <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end" key={index}>
                 <div className="md:col-span-1 flex items-center gap-2">
-                  <span className="text-sm font-medium text-blueprint-text-secondary">Edge {j + 1}</span>
-                  {o.length > 2 && (
-                    <button onClick={() => ge(j)} className="text-xs text-red-400 hover:text-red-300">
+                  <span className="text-sm font-medium text-blueprint-text-secondary">Edge {index + 1}</span>
+                  {edges.length > 2 && (
+                    <button onClick={() => removeEdge(index)} className="text-xs text-red-400 hover:text-red-300">
                       Remove
                     </button>
                   )}
@@ -2627,9 +2803,9 @@ function _Component0({
                   <label className="block text-xs text-blueprint-text-dim mb-1">Hostname</label>
                   <input
                     type="text"
-                    value={x.hostname}
-                    onChange={(a) => Z(j, "hostname", a.target.value)}
-                    placeholder={`${G}-nsx-edge-${j + 1}.${te}`}
+                    value={edge.hostname}
+                    onChange={(event) => updateEdge(index, "hostname", event.target.value)}
+                    placeholder={`${domainName}-nsx-edge-${index + 1}.${dnsSuffix}`}
                     className="bp-input w-full text-sm"
                   />
                 </div>
@@ -2637,25 +2813,25 @@ function _Component0({
                   <label className="block text-xs text-blueprint-text-dim mb-1">IP Address</label>
                   <input
                     type="text"
-                    value={x.ipAddress}
-                    onChange={(a) => Z(j, "ipAddress", a.target.value)}
-                    placeholder={`10.0.200.${60 + j}`}
+                    value={edge.ipAddress}
+                    onChange={(event) => updateEdge(index, "ipAddress", event.target.value)}
+                    placeholder={`10.0.200.${60 + index}`}
                     className="bp-input w-full text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-xs text-blueprint-text-dim mb-1">Subnet</label>
                   <select
-                    value={x.subnetMask}
-                    onChange={(a) => Z(j, "subnetMask", a.target.value)}
+                    value={edge.subnetMask}
+                    onChange={(event) => updateEdge(index, "subnetMask", event.target.value)}
                     className="bp-input w-full text-sm"
                   >
-                    {x.subnetMask && !ot.includes(x.subnetMask) && (
-                      <option value={x.subnetMask}>{x.subnetMask} (imported)</option>
+                    {edge.subnetMask && !NODE_SUBNET_MASK_VALUES.includes(edge.subnetMask) && (
+                      <option value={edge.subnetMask}>{edge.subnetMask} (imported)</option>
                     )}
-                    {Re.map(({ mask: a, label: C }) => (
-                      <option value={a} key={a}>
-                        {C}
+                    {NODE_SUBNET_MASKS.map(({ mask, label }) => (
+                      <option value={mask} key={mask}>
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -2664,15 +2840,15 @@ function _Component0({
                   <label className="block text-xs text-blueprint-text-dim mb-1">Gateway</label>
                   <input
                     type="text"
-                    value={x.gateway}
-                    onChange={(a) => Z(j, "gateway", a.target.value)}
+                    value={edge.gateway}
+                    onChange={(event) => updateEdge(index, "gateway", event.target.value)}
                     placeholder="10.0.200.1"
                     className="bp-input w-full text-sm"
                   />
                 </div>
               </div>
             ))}
-            <button onClick={ie} className="text-sm text-blueprint-amber hover:text-blueprint-amber/80">
+            <button onClick={addEdge} className="text-sm text-blueprint-amber hover:text-blueprint-amber/80">
               + Add Edge Node
             </button>
           </div>
@@ -2685,13 +2861,13 @@ function _Component0({
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-blueprint-white">Appliance IP Configuration</h3>
         <div className="flex items-center gap-3">
-          {U && (
+          {applianceNetwork && (
             <button
-              onClick={me}
+              onClick={autoFillIps}
               className="flex items-center gap-2 px-3 py-1.5 text-sm bg-blueprint-amber/10 text-blueprint-amber border border-blueprint-amber/30 rounded-lg hover:bg-blueprint-amber/20 transition-colors"
               title="Auto-generate sequential IPs for all required appliances (offset past management domain)"
             >
-              <Oe size={14} />
+              <WandSparkles size={14} />
               Auto-fill All IPs
             </button>
           )}
@@ -2702,42 +2878,48 @@ function _Component0({
       </div>
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-blueprint-text-secondary">Required Appliances</h4>
-        {Fe.filter((o) => o.isRequired && !o.isArray && !o.isClustered).map((o) => fe(o))}
-        {Fe.filter((o) => o.isRequired && o.isClustered).map((o) => be(o))}
-        {je()}
+        {WLD_APPLIANCES.filter((appliance) => appliance.isRequired && !appliance.isArray && !appliance.isClustered).map(
+          (appliance) => renderSingleAppliance(appliance),
+        )}
+        {WLD_APPLIANCES.filter((appliance) => appliance.isRequired && appliance.isClustered).map((appliance) =>
+          renderClusterAppliance(appliance),
+        )}
+        {renderEdges()}
       </div>
       <div className="space-y-3 pt-4 border-t border-blueprint-border">
         <h4 className="text-sm font-medium text-blueprint-text-secondary">Optional Appliances</h4>
-        {Fe.filter((o) => !o.isRequired).map((o) => (o.isClustered ? be(o) : fe(o)))}
-        {d &&
+        {WLD_APPLIANCES.filter((appliance) => !appliance.isRequired).map((appliance) =>
+          appliance.isClustered ? renderClusterAppliance(appliance) : renderSingleAppliance(appliance),
+        )}
+        {onUpdateAviSeConfig &&
           (() => {
-            const l = {
+            const seConfig = {
               ...{
                 enabled: false,
                 seGroups: 1,
                 sesPerGroup: 2,
                 vcpusPerSe: 4,
               },
-              ...A,
+              ...aviSeConfig,
             };
-            const x = l.enabled ? l.seGroups * l.sesPerGroup : 0;
-            const j = D.has("aviServiceEngine");
+            const totalSes = seConfig.enabled ? seConfig.seGroups * seConfig.sesPerGroup : 0;
+            const expanded = expandedSections.has("aviServiceEngine");
             return (
               <div className="border border-blueprint-border rounded-lg overflow-hidden" key="aviServiceEngine">
                 <div
                   className="flex items-center justify-between p-3 bg-blueprint-bg-hover cursor-pointer"
-                  onClick={() => F("aviServiceEngine")}
+                  onClick={() => toggleSection("aviServiceEngine")}
                 >
                   <div className="flex items-center gap-3">
-                    <At size={18} className="text-blueprint-amber" />
+                    <Layers size={18} className="text-blueprint-amber" />
                     <div>
                       <span className="font-medium text-blueprint-white">Avi Service Engine</span>
                       <span className="text-xs text-blueprint-text-dim ml-2">
                         Data plane for load balancing traffic
                       </span>
-                      {l.enabled && (
+                      {seConfig.enabled && (
                         <span className="text-xs text-blueprint-amber ml-2">
-                          ({x} SE{x !== 1 ? "s" : ""})
+                          ({totalSes} SE{totalSes !== 1 ? "s" : ""})
                         </span>
                       )}
                     </div>
@@ -2747,60 +2929,60 @@ function _Component0({
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-sm border ${l.enabled ? "bg-blueprint-cyan/20 text-blueprint-cyan border-blueprint-cyan/30" : "bg-blueprint-bg text-blueprint-text-dim border-blueprint-border"}`}
+                      className={`text-xs px-2 py-0.5 rounded-sm border ${seConfig.enabled ? "bg-blueprint-cyan/20 text-blueprint-cyan border-blueprint-cyan/30" : "bg-blueprint-bg text-blueprint-text-dim border-blueprint-border"}`}
                     >
-                      {l.enabled ? "Enabled" : "Disabled"}
+                      {seConfig.enabled ? "Enabled" : "Disabled"}
                     </span>
-                    {j ? (
-                      <_Component3 size={18} className="text-blueprint-text-dim" />
+                    {expanded ? (
+                      <ChevronUp size={18} className="text-blueprint-text-dim" />
                     ) : (
-                      <Ne size={18} className="text-blueprint-text-dim" />
+                      <ChevronDown size={18} className="text-blueprint-text-dim" />
                     )}
                   </div>
                 </div>
-                {j && (
+                {expanded && (
                   <div className="p-4 bg-blueprint-bg-card space-y-3">
                     <div className="flex items-center gap-3 pb-3 border-b border-blueprint-border">
                       <label className="text-xs font-medium text-blueprint-text-secondary">
                         Enable Avi Service Engines
                       </label>
                       <button
-                        onClick={(a) => {
-                          a.stopPropagation();
-                          d({
-                            ...l,
-                            enabled: !l.enabled,
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onUpdateAviSeConfig({
+                            ...seConfig,
+                            enabled: !seConfig.enabled,
                           });
                         }}
-                        className={`px-3 py-1 rounded-sm text-xs border transition-colors ${l.enabled ? "bg-blueprint-cyan/20 text-blueprint-cyan border-blueprint-cyan/30 hover:bg-blueprint-cyan/30" : "bg-blueprint-bg text-blueprint-text-dim border-blueprint-border hover:border-blueprint-amber/50"}`}
+                        className={`px-3 py-1 rounded-sm text-xs border transition-colors ${seConfig.enabled ? "bg-blueprint-cyan/20 text-blueprint-cyan border-blueprint-cyan/30 hover:bg-blueprint-cyan/30" : "bg-blueprint-bg text-blueprint-text-dim border-blueprint-border hover:border-blueprint-amber/50"}`}
                       >
-                        {l.enabled ? "Enabled" : "Enable"}
+                        {seConfig.enabled ? "Enabled" : "Enable"}
                       </button>
                       <span className="text-xs text-blueprint-text-dim">
                         Controllers are free — SEs are licensed at 1 SU/vCPU
                       </span>
                     </div>
-                    {l.enabled && (
+                    {seConfig.enabled && (
                       <div className="grid grid-cols-3 gap-3">
                         <div>
                           <label className="block text-xs text-blueprint-text-dim mb-1">SE Groups</label>
                           <select
-                            value={l.seGroups}
-                            onChange={(a) => {
-                              a.stopPropagation();
-                              d({
-                                ...l,
-                                seGroups: Number(a.target.value),
+                            value={seConfig.seGroups}
+                            onChange={(event) => {
+                              event.stopPropagation();
+                              onUpdateAviSeConfig({
+                                ...seConfig,
+                                seGroups: Number(event.target.value),
                               });
                             }}
                             className="bp-input w-full text-sm"
                           >
-                            {Number.isFinite(l.seGroups) && !dt.includes(l.seGroups) && (
-                              <option value={l.seGroups}>{l.seGroups} (imported)</option>
+                            {Number.isFinite(seConfig.seGroups) && !SE_GROUP_OPTIONS.includes(seConfig.seGroups) && (
+                              <option value={seConfig.seGroups}>{seConfig.seGroups} (imported)</option>
                             )}
-                            {dt.map((a) => (
-                              <option value={a} key={a}>
-                                {a}
+                            {SE_GROUP_OPTIONS.map((groups) => (
+                              <option value={groups} key={groups}>
+                                {groups}
                               </option>
                             ))}
                           </select>
@@ -2808,22 +2990,23 @@ function _Component0({
                         <div>
                           <label className="block text-xs text-blueprint-text-dim mb-1">SEs per Group</label>
                           <select
-                            value={l.sesPerGroup}
-                            onChange={(a) => {
-                              a.stopPropagation();
-                              d({
-                                ...l,
-                                sesPerGroup: Number(a.target.value),
+                            value={seConfig.sesPerGroup}
+                            onChange={(event) => {
+                              event.stopPropagation();
+                              onUpdateAviSeConfig({
+                                ...seConfig,
+                                sesPerGroup: Number(event.target.value),
                               });
                             }}
                             className="bp-input w-full text-sm"
                           >
-                            {Number.isFinite(l.sesPerGroup) && !pt.includes(l.sesPerGroup) && (
-                              <option value={l.sesPerGroup}>{l.sesPerGroup} (imported)</option>
-                            )}
-                            {pt.map((a) => (
-                              <option value={a} key={a}>
-                                {a}
+                            {Number.isFinite(seConfig.sesPerGroup) &&
+                              !SES_PER_GROUP_OPTIONS.includes(seConfig.sesPerGroup) && (
+                                <option value={seConfig.sesPerGroup}>{seConfig.sesPerGroup} (imported)</option>
+                              )}
+                            {SES_PER_GROUP_OPTIONS.map((count) => (
+                              <option value={count} key={count}>
+                                {count}
                               </option>
                             ))}
                           </select>
@@ -2831,37 +3014,38 @@ function _Component0({
                         <div>
                           <label className="block text-xs text-blueprint-text-dim mb-1">vCPU per SE</label>
                           <select
-                            value={l.vcpusPerSe}
-                            onChange={(a) => {
-                              a.stopPropagation();
-                              d({
-                                ...l,
-                                vcpusPerSe: Number(a.target.value),
+                            value={seConfig.vcpusPerSe}
+                            onChange={(event) => {
+                              event.stopPropagation();
+                              onUpdateAviSeConfig({
+                                ...seConfig,
+                                vcpusPerSe: Number(event.target.value),
                               });
                             }}
                             className="bp-input w-full text-sm"
                           >
-                            {Number.isFinite(l.vcpusPerSe) && !xt.includes(l.vcpusPerSe) && (
-                              <option value={l.vcpusPerSe}>{l.vcpusPerSe} (imported)</option>
-                            )}
-                            {xt.map((a) => (
-                              <option value={a} key={a}>
-                                {a}
+                            {Number.isFinite(seConfig.vcpusPerSe) &&
+                              !VCPUS_PER_SE_OPTIONS.includes(seConfig.vcpusPerSe) && (
+                                <option value={seConfig.vcpusPerSe}>{seConfig.vcpusPerSe} (imported)</option>
+                              )}
+                            {VCPUS_PER_SE_OPTIONS.map((vcpus) => (
+                              <option value={vcpus} key={vcpus}>
+                                {vcpus}
                               </option>
                             ))}
                           </select>
                         </div>
                       </div>
                     )}
-                    {l.enabled && (
+                    {seConfig.enabled && (
                       <div className="flex items-center gap-4 bg-blueprint-bg-hover/50 rounded-sm px-3 py-2 text-xs text-blueprint-text-dim">
                         <span>
-                          Total SEs: <span className="text-blueprint-white bp-mono font-medium">{x}</span>
+                          Total SEs: <span className="text-blueprint-white bp-mono font-medium">{totalSes}</span>
                         </span>
                         <span>
                           Service Units:{" "}
                           <span className="text-blueprint-cyan bp-mono font-medium">
-                            {l.seGroups * l.sesPerGroup * l.vcpusPerSe} SU
+                            {seConfig.seGroups * seConfig.sesPerGroup * seConfig.vcpusPerSe} SU
                           </span>
                         </span>
                         <span className="italic">~$3,800/SU/yr list • synced to Licensing page</span>
@@ -2876,7 +3060,7 @@ function _Component0({
     </div>
   );
 }
-const ut = [
+const VM_CLASSES = [
   {
     value: "best-effort-xsmall",
     label: "Best Effort XSmall",
@@ -2950,37 +3134,39 @@ const ut = [
     guaranteed: true,
   },
 ];
-function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, onUpdate: p, onAddCluster: G }) {
-  var ue;
-  const h = s.supervisorCluster;
-  const g = T((y) => y.design.version);
-  const b = Et(g);
-  const A = ((h == null ? undefined : h.enabledRuntimes) ?? []).includes("container-service");
-  const [d, q] = I.useState(false);
-  const [ne, pe] = I.useState(0);
-  const [ae, te] = I.useState(null);
-  const xe = I.useRef(null);
-  I.useEffect(() => {
-    function y(D) {
-      if (xe.current && !xe.current.contains(D.target)) {
-        te(null);
+function SupervisorSettings({ cluster, domainClusterCount, availabilityZones, onUpdate, onAddCluster }) {
+  var namespacesForCount;
+  const supervisor = cluster.supervisorCluster;
+  const version = useDesignStore((state) => state.design.version);
+  const is91 = isVcf91(version);
+  const containerServiceEnabled = ((supervisor == null ? undefined : supervisor.enabledRuntimes) ?? []).includes(
+    "container-service",
+  );
+  const [showMultiZonePrompt, setShowMultiZonePrompt] = React.useState(false);
+  const [missingClusters, setMissingClusters] = React.useState(0);
+  const [openVmClassMenu, setOpenVmClassMenu] = React.useState(null);
+  const vmClassMenuRef = React.useRef(null);
+  React.useEffect(() => {
+    function closeOnOutsideClick(mouseEvent) {
+      if (vmClassMenuRef.current && !vmClassMenuRef.current.contains(mouseEvent.target)) {
+        setOpenVmClassMenu(null);
       }
     }
-    if (ae) {
-      document.addEventListener("mousedown", y);
+    if (openVmClassMenu) {
+      document.addEventListener("mousedown", closeOnOutsideClick);
     }
-    return () => document.removeEventListener("mousedown", y);
-  }, [ae]);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [openVmClassMenu]);
   return (
     <div className="mt-3 p-3 rounded-lg border border-purple-500/20 bg-purple-500/5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Yt size={16} className="text-purple-400" />
+          <Container size={16} className="text-purple-400" />
           <span className="text-xs font-semibold text-blueprint-white">vSphere Supervisor</span>
-          {(h == null ? undefined : h.enabled) && (
+          {(supervisor == null ? undefined : supervisor.enabled) && (
             <span className="px-2 py-0.5 text-[10px] font-medium bg-purple-500/20 text-purple-300 rounded-full uppercase">
-              {h.model === "high-availability" ? "HA" : "Simple"} ·{" "}
-              {h.zoneConfiguration === "multi-zone" ? "Multi-Zone" : "Single-Zone"}
+              {supervisor.model === "high-availability" ? "HA" : "Simple"} ·{" "}
+              {supervisor.zoneConfiguration === "multi-zone" ? "Multi-Zone" : "Single-Zone"}
             </span>
           )}
         </div>
@@ -2988,10 +3174,10 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
           <input
             type="checkbox"
             className="sr-only peer"
-            checked={(h == null ? undefined : h.enabled) || false}
-            onChange={(y) => {
-              if (y.target.checked) {
-                p({
+            checked={(supervisor == null ? undefined : supervisor.enabled) || false}
+            onChange={(event) => {
+              if (event.target.checked) {
+                onUpdate({
                   enabled: true,
                   model: "high-availability",
                   zoneConfiguration: "single-zone",
@@ -2999,14 +3185,14 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                   networkingStack: "nsx-vpc",
                   controlPlaneResources: {
                     size: "small",
-                    ...Ke.small,
+                    ...SUPERVISOR_CONTROL_PLANE_SIZES.small,
                   },
                   namespaces: [],
                   vmServiceEnabled: true,
                   supervisorServices: [],
                 });
               } else {
-                p({
+                onUpdate({
                   enabled: false,
                 });
               }
@@ -3015,18 +3201,18 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
           <div className="w-9 h-5 bg-blueprint-bg-hover peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-blueprint-text-dim after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-500 peer-checked:after:bg-white" />
         </label>
       </div>
-      {(h == null ? undefined : h.enabled) && (
+      {(supervisor == null ? undefined : supervisor.enabled) && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Deployment Model</label>
               <select
-                value={h.model}
-                onChange={(y) => {
-                  const D = y.target.value;
-                  p({
-                    model: D,
-                    controlPlaneNodes: D === "simple" ? 1 : 3,
+                value={supervisor.model}
+                onChange={(event) => {
+                  const model = event.target.value;
+                  onUpdate({
+                    model,
+                    controlPlaneNodes: model === "simple" ? 1 : 3,
                   });
                 }}
                 className="bp-input w-full text-sm"
@@ -3043,16 +3229,16 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                 </span>
               </label>
               <select
-                value={h.zoneConfiguration}
-                onChange={(y) => {
-                  const D = y.target.value;
-                  p({
-                    zoneConfiguration: D,
+                value={supervisor.zoneConfiguration}
+                onChange={(event) => {
+                  const zoneConfiguration = event.target.value;
+                  onUpdate({
+                    zoneConfiguration,
                   });
-                  if (D === "multi-zone" && f < 3) {
-                    const X = 3 - f;
-                    pe(X);
-                    q(true);
+                  if (zoneConfiguration === "multi-zone" && domainClusterCount < 3) {
+                    const missing = 3 - domainClusterCount;
+                    setMissingClusters(missing);
+                    setShowMultiZonePrompt(true);
                   }
                 }}
                 className="bp-input w-full text-sm"
@@ -3064,10 +3250,10 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
             <div>
               <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Networking Stack</label>
               <select
-                value={h.networkingStack}
-                onChange={(y) =>
-                  p({
-                    networkingStack: y.target.value,
+                value={supervisor.networkingStack}
+                onChange={(event) =>
+                  onUpdate({
+                    networkingStack: event.target.value,
                   })
                 }
                 className="bp-input w-full text-sm"
@@ -3082,13 +3268,13 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
             <div>
               <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">Control Plane Size</label>
               <select
-                value={h.controlPlaneResources.size}
-                onChange={(y) => {
-                  const D = y.target.value;
-                  p({
+                value={supervisor.controlPlaneResources.size}
+                onChange={(event) => {
+                  const size = event.target.value;
+                  onUpdate({
                     controlPlaneResources: {
-                      size: D,
-                      ...Ke[D],
+                      size,
+                      ...SUPERVISOR_CONTROL_PLANE_SIZES[size],
                     },
                   });
                 }}
@@ -3102,14 +3288,14 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
             </div>
             <div className="flex items-end">
               <div className="text-xs text-blueprint-text-dim pb-2">
-                <span className="text-blueprint-white font-medium">{h.controlPlaneNodes}</span> CP node
-                {h.controlPlaneNodes > 1 ? "s" : ""} ·{" "}
+                <span className="text-blueprint-white font-medium">{supervisor.controlPlaneNodes}</span> CP node
+                {supervisor.controlPlaneNodes > 1 ? "s" : ""} ·{" "}
                 <span className="text-blueprint-white font-medium">
-                  {h.controlPlaneResources.vcpuPerNode * h.controlPlaneNodes}
+                  {supervisor.controlPlaneResources.vcpuPerNode * supervisor.controlPlaneNodes}
                 </span>{" "}
                 vCPU ·{" "}
                 <span className="text-blueprint-white font-medium">
-                  {h.controlPlaneResources.memoryGBPerNode * h.controlPlaneNodes}
+                  {supervisor.controlPlaneResources.memoryGBPerNode * supervisor.controlPlaneNodes}
                 </span>{" "}
                 GB RAM
               </div>
@@ -3120,10 +3306,10 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                 <input
                   type="checkbox"
                   className="sr-only peer"
-                  checked={h.vmServiceEnabled}
-                  onChange={(y) =>
-                    p({
-                      vmServiceEnabled: y.target.checked,
+                  checked={supervisor.vmServiceEnabled}
+                  onChange={(event) =>
+                    onUpdate({
+                      vmServiceEnabled: event.target.checked,
                     })
                   }
                 />
@@ -3131,11 +3317,11 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
               </label>
             </div>
           </div>
-          {b && (
+          {is91 && (
             <div className="p-2 rounded bg-blueprint-cyan/10 border border-blueprint-cyan/30">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Qt size={14} className="text-blueprint-cyan" />
+                  <Boxes size={14} className="text-blueprint-cyan" />
                   <span className="text-xs font-medium text-blueprint-cyan">Container Service</span>
                   <span className="px-1.5 py-0.5 text-[10px] font-medium bg-blueprint-cyan/15 text-blueprint-cyan border border-blueprint-cyan/30 rounded-sm bp-mono">
                     VCF 9.1
@@ -3146,10 +3332,10 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                     type="checkbox"
                     className="sr-only peer"
                     aria-label="Container Service"
-                    checked={A}
-                    onChange={(y) =>
-                      p({
-                        enabledRuntimes: y.target.checked ? ["vks-cluster", "container-service"] : ["vks-cluster"],
+                    checked={containerServiceEnabled}
+                    onChange={(event) =>
+                      onUpdate({
+                        enabledRuntimes: event.target.checked ? ["vks-cluster", "container-service"] : ["vks-cluster"],
                       })
                     }
                   />
@@ -3163,68 +3349,75 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
               </p>
             </div>
           )}
-          {d && h.zoneConfiguration === "multi-zone" && f < 3 && G && (
-            <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
-              <p className="text-sm text-blueprint-white font-medium mb-1">Multi-zone requires 3 clusters</p>
-              <p className="text-xs text-blueprint-text-secondary mb-3">
-                Multi-zone Supervisor requires 3 vSphere clusters (one per zone). You currently have {f}. Create {ne}{" "}
-                additional cluster{ne > 1 ? "s" : ""}?
-              </p>
-              <div className="flex gap-2">
+          {showMultiZonePrompt &&
+            supervisor.zoneConfiguration === "multi-zone" &&
+            domainClusterCount < 3 &&
+            onAddCluster && (
+              <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/30">
+                <p className="text-sm text-blueprint-white font-medium mb-1">Multi-zone requires 3 clusters</p>
+                <p className="text-xs text-blueprint-text-secondary mb-3">
+                  Multi-zone Supervisor requires 3 vSphere clusters (one per zone). You currently have{" "}
+                  {domainClusterCount}. Create {missingClusters} additional cluster{missingClusters > 1 ? "s" : ""}?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      for (let i = 0; i < missingClusters; i++) {
+                        onAddCluster();
+                      }
+                      setShowMultiZonePrompt(false);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
+                  >
+                    Create {missingClusters} Cluster{missingClusters > 1 ? "s" : ""}
+                  </button>
+                  <button
+                    onClick={() => setShowMultiZonePrompt(false)}
+                    className="px-3 py-1.5 text-xs font-medium bg-blueprint-bg-hover text-blueprint-text-secondary rounded hover:text-blueprint-white transition-colors"
+                  >
+                    I'll add them manually
+                  </button>
+                </div>
+              </div>
+            )}
+          {!showMultiZonePrompt &&
+            supervisor.zoneConfiguration === "multi-zone" &&
+            domainClusterCount < 3 &&
+            onAddCluster && (
+              <div className="flex items-center gap-2 p-2 rounded bg-blueprint-amber/10 border border-blueprint-amber/30">
+                <TriangleAlert size={14} className="text-blueprint-amber shrink-0" />
+                <p className="text-xs text-blueprint-amber flex-1">
+                  Multi-zone Supervisor requires <strong>3 clusters</strong> (one per zone). This domain has{" "}
+                  {domainClusterCount}.
+                </p>
                 <button
                   onClick={() => {
-                    for (let y = 0; y < ne; y++) {
-                      G();
+                    const missing = 3 - domainClusterCount;
+                    for (let i = 0; i < missing; i++) {
+                      onAddCluster();
                     }
-                    q(false);
                   }}
-                  className="px-3 py-1.5 text-xs font-medium bg-purple-500 text-white rounded hover:bg-purple-600 transition-colors"
+                  className="px-2 py-1 text-[10px] font-medium bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/40 rounded hover:bg-blueprint-amber/30 whitespace-nowrap"
                 >
-                  Create {ne} Cluster{ne > 1 ? "s" : ""}
-                </button>
-                <button
-                  onClick={() => q(false)}
-                  className="px-3 py-1.5 text-xs font-medium bg-blueprint-bg-hover text-blueprint-text-secondary rounded hover:text-blueprint-white transition-colors"
-                >
-                  I'll add them manually
+                  Create {3 - domainClusterCount} cluster{3 - domainClusterCount > 1 ? "s" : ""}
                 </button>
               </div>
-            </div>
-          )}
-          {!d && h.zoneConfiguration === "multi-zone" && f < 3 && G && (
-            <div className="flex items-center gap-2 p-2 rounded bg-blueprint-amber/10 border border-blueprint-amber/30">
-              <_Component2 size={14} className="text-blueprint-amber shrink-0" />
-              <p className="text-xs text-blueprint-amber flex-1">
-                Multi-zone Supervisor requires <strong>3 clusters</strong> (one per zone). This domain has {f}.
-              </p>
-              <button
-                onClick={() => {
-                  const y = 3 - f;
-                  for (let D = 0; D < y; D++) {
-                    G();
-                  }
-                }}
-                className="px-2 py-1 text-[10px] font-medium bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/40 rounded hover:bg-blueprint-amber/30 whitespace-nowrap"
-              >
-                Create {3 - f} cluster{3 - f > 1 ? "s" : ""}
-              </button>
-            </div>
-          )}
-          {h.zoneConfiguration === "multi-zone" && m && m.length > 0 && (
+            )}
+          {supervisor.zoneConfiguration === "multi-zone" && availabilityZones && availabilityZones.length > 0 && (
             <div className="p-2 rounded bg-purple-500/10 border border-purple-500/20">
               <p className="text-[10px] font-semibold text-purple-300 uppercase tracking-wider mb-1">
                 Supervisor Zones → Enterprise Availability Zones
               </p>
               <div className="flex gap-3">
-                {m
-                  .filter((y) => y.type !== "witness")
+                {availabilityZones
+                  .filter((zone) => zone.type !== "witness")
                   .slice(0, 3)
-                  .map((y, D) => (
-                    <div className="flex items-center gap-1.5 text-xs" key={y.id}>
-                      <span className="text-purple-400 font-medium">Zone {D + 1}</span>
+                  .map((zone, zoneIndex) => (
+                    <div className="flex items-center gap-1.5 text-xs" key={zone.id}>
+                      <span className="text-purple-400 font-medium">Zone {zoneIndex + 1}</span>
                       <span className="text-blueprint-text-dim">→</span>
-                      <span className="text-blueprint-white">{y.name}</span>
-                      <span className="text-blueprint-text-dim">({y.location || y.type})</span>
+                      <span className="text-blueprint-white">{zone.name}</span>
+                      <span className="text-blueprint-text-dim">({zone.location || zone.type})</span>
                     </div>
                   ))}
               </div>
@@ -3234,24 +3427,26 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
               </p>
             </div>
           )}
-          {h.zoneConfiguration === "multi-zone" && (!m || m.length === 0) && f >= 3 && (
-            <div className="p-2 rounded bg-blueprint-bg-hover border border-blueprint-border/30">
-              <p className="text-[10px] text-blueprint-text-dim">
-                No enterprise availability zones configured. Configure AZs in the{" "}
-                <_Component8 to="/enterprise" className="text-blueprint-cyan hover:underline">
-                  Enterprise Features
-                </_Component8>{" "}
-                page to map Supervisor zones to physical locations.
-              </p>
-            </div>
-          )}
-          {h.zoneConfiguration === "single-zone" && (
+          {supervisor.zoneConfiguration === "multi-zone" &&
+            (!availabilityZones || availabilityZones.length === 0) &&
+            domainClusterCount >= 3 && (
+              <div className="p-2 rounded bg-blueprint-bg-hover border border-blueprint-border/30">
+                <p className="text-[10px] text-blueprint-text-dim">
+                  No enterprise availability zones configured. Configure AZs in the{" "}
+                  <Link to="/enterprise" className="text-blueprint-cyan hover:underline">
+                    Enterprise Features
+                  </Link>{" "}
+                  page to map Supervisor zones to physical locations.
+                </p>
+              </div>
+            )}
+          {supervisor.zoneConfiguration === "single-zone" && (
             <p className="text-[10px] text-blueprint-text-dim">
               Single-zone cannot be converted to multi-zone after deployment. Choose multi-zone if future zone expansion
               is needed.
             </p>
           )}
-          {b && h.zoneConfiguration === "multi-zone" && (
+          {is91 && supervisor.zoneConfiguration === "multi-zone" && (
             <p className="text-[10px] px-2 py-1.5 rounded border bg-blueprint-cyan/10 text-blueprint-cyan border-blueprint-cyan/30">
               <span className="font-medium bp-mono">VCF 9.1</span> — vSphere Zones can span multiple ESX clusters:
               per-zone capacity can grow beyond a single cluster without changing the zone objects. The 3-cluster
@@ -3265,13 +3460,13 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
               </span>
               <button
                 onClick={() => {
-                  const y = h.namespaces || [];
-                  p({
+                  const namespaces = supervisor.namespaces || [];
+                  onUpdate({
                     namespaces: [
-                      ...y,
+                      ...namespaces,
                       {
                         id: crypto.randomUUID(),
-                        name: `ns-${y.length + 1}`,
+                        name: `ns-${namespaces.length + 1}`,
                         storageClasses: ["vsan-default-storage-policy"],
                         vmClasses: ["best-effort-small"],
                       },
@@ -3283,31 +3478,35 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                 + Add Namespace
               </button>
             </div>
-            {(((ue = h.namespaces) == null ? undefined : ue.length) ?? 0) === 0 ? (
+            {(((namespacesForCount = supervisor.namespaces) == null ? undefined : namespacesForCount.length) ?? 0) ===
+            0 ? (
               <p className="text-[10px] text-blueprint-text-dim">
                 No namespaces configured. Add a namespace for workload isolation.
               </p>
             ) : (
               <div className="space-y-3">
-                {h.namespaces.map((y, D) => {
-                  var U;
-                  var me;
-                  var se;
-                  const X = y.vmClasses || [];
+                {supervisor.namespaces.map((namespace, namespaceIndex) => {
+                  var storageClasses;
+                  var ingressConfig;
+                  var egressConfig;
+                  const vmClasses = namespace.vmClasses || [];
                   return (
-                    <div className="p-2 rounded bg-blueprint-bg-hover border border-blueprint-border/30" key={y.id}>
+                    <div
+                      className="p-2 rounded bg-blueprint-bg-hover border border-blueprint-border/30"
+                      key={namespace.id}
+                    >
                       <div className="flex items-center gap-2 mb-2">
                         <input
                           type="text"
-                          value={y.name}
-                          onChange={(F) => {
-                            const $ = [...h.namespaces];
-                            $[D] = {
-                              ...$[D],
-                              name: F.target.value,
+                          value={namespace.name}
+                          onChange={(event) => {
+                            const namespaces = [...supervisor.namespaces];
+                            namespaces[namespaceIndex] = {
+                              ...namespaces[namespaceIndex],
+                              name: event.target.value,
                             };
-                            p({
-                              namespaces: $,
+                            onUpdate({
+                              namespaces,
                             });
                           }}
                           className="bp-input text-xs flex-1 min-w-0"
@@ -3315,18 +3514,22 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                         />
                         <input
                           type="text"
-                          value={((U = y.storageClasses) == null ? undefined : U.join(", ")) || ""}
-                          onChange={(F) => {
-                            const $ = [...h.namespaces];
-                            $[D] = {
-                              ...$[D],
-                              storageClasses: F.target.value
+                          value={
+                            ((storageClasses = namespace.storageClasses) == null
+                              ? undefined
+                              : storageClasses.join(", ")) || ""
+                          }
+                          onChange={(event) => {
+                            const namespaces = [...supervisor.namespaces];
+                            namespaces[namespaceIndex] = {
+                              ...namespaces[namespaceIndex],
+                              storageClasses: event.target.value
                                 .split(",")
-                                .map((_) => _.trim())
+                                .map((className) => className.trim())
                                 .filter(Boolean),
                             };
-                            p({
-                              namespaces: $,
+                            onUpdate({
+                              namespaces,
                             });
                           }}
                           className="bp-input text-xs w-48"
@@ -3335,97 +3538,102 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                         />
                         <button
                           onClick={() => {
-                            const F = h.namespaces.filter(($, _) => _ !== D);
-                            p({
-                              namespaces: F,
+                            const namespaces = supervisor.namespaces.filter(
+                              (unused, index) => index !== namespaceIndex,
+                            );
+                            onUpdate({
+                              namespaces,
                             });
                           }}
                           className="p-1 text-blueprint-text-dim hover:text-red-400 transition-colors"
                           title="Remove namespace"
                         >
-                          <_Component size={12} />
+                          <Trash2 size={12} />
                         </button>
                       </div>
-                      {h.vmServiceEnabled && (
-                        <div className="mt-2 relative" ref={ae === y.id ? xe : undefined}>
+                      {supervisor.vmServiceEnabled && (
+                        <div
+                          className="mt-2 relative"
+                          ref={openVmClassMenu === namespace.id ? vmClassMenuRef : undefined}
+                        >
                           <button
                             type="button"
-                            onClick={() => te(ae === y.id ? null : y.id)}
+                            onClick={() => setOpenVmClassMenu(openVmClassMenu === namespace.id ? null : namespace.id)}
                             className="bp-input w-full text-xs text-left flex items-center justify-between"
                           >
-                            <span className={X.length > 0 ? "text-blueprint-white" : "text-blueprint-text-dim"}>
-                              {X.length > 0
-                                ? `${X.length} VM class${X.length > 1 ? "es" : ""} selected`
+                            <span className={vmClasses.length > 0 ? "text-blueprint-white" : "text-blueprint-text-dim"}>
+                              {vmClasses.length > 0
+                                ? `${vmClasses.length} VM class${vmClasses.length > 1 ? "es" : ""} selected`
                                 : "Select VM classes..."}
                             </span>
-                            <Ne
+                            <ChevronDown
                               size={14}
-                              className={`text-blueprint-text-dim transition-transform ${ae === y.id ? "rotate-180" : ""}`}
+                              className={`text-blueprint-text-dim transition-transform ${openVmClassMenu === namespace.id ? "rotate-180" : ""}`}
                             />
                           </button>
-                          {ae === y.id && (
+                          {openVmClassMenu === namespace.id && (
                             <div className="absolute z-50 mt-1 w-full bg-blueprint-bg border border-blueprint-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
                               <div className="px-2 py-1 text-[10px] font-semibold text-blueprint-text-secondary uppercase tracking-wider bg-blueprint-bg-hover border-b border-blueprint-border/30">
                                 Best Effort
                               </div>
-                              {ut
-                                .filter((F) => !F.guaranteed)
-                                .map((F) => (
-                                  <label
-                                    className="flex items-center gap-2 px-2 py-1.5 hover:bg-blueprint-bg-hover cursor-pointer"
-                                    key={F.value}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={X.includes(F.value)}
-                                      onChange={($) => {
-                                        const _ = $.target.checked ? [...X, F.value] : X.filter((ie) => ie !== F.value);
-                                        const Z = [...h.namespaces];
-                                        Z[D] = {
-                                          ...Z[D],
-                                          vmClasses: _,
-                                        };
-                                        p({
-                                          namespaces: Z,
-                                        });
-                                      }}
-                                      className="w-3.5 h-3.5 rounded border-blueprint-border text-purple-500 focus:ring-purple-500/30"
-                                    />
-                                    <span className="text-xs text-blueprint-white flex-1">{F.label}</span>
-                                    <span className="text-[10px] text-blueprint-text-dim">{F.specs}</span>
-                                  </label>
-                                ))}
+                              {VM_CLASSES.filter((vmClass) => !vmClass.guaranteed).map((vmClass) => (
+                                <label
+                                  className="flex items-center gap-2 px-2 py-1.5 hover:bg-blueprint-bg-hover cursor-pointer"
+                                  key={vmClass.value}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={vmClasses.includes(vmClass.value)}
+                                    onChange={(event) => {
+                                      const nextVmClasses = event.target.checked
+                                        ? [...vmClasses, vmClass.value]
+                                        : vmClasses.filter((selected) => selected !== vmClass.value);
+                                      const namespaces = [...supervisor.namespaces];
+                                      namespaces[namespaceIndex] = {
+                                        ...namespaces[namespaceIndex],
+                                        vmClasses: nextVmClasses,
+                                      };
+                                      onUpdate({
+                                        namespaces,
+                                      });
+                                    }}
+                                    className="w-3.5 h-3.5 rounded border-blueprint-border text-purple-500 focus:ring-purple-500/30"
+                                  />
+                                  <span className="text-xs text-blueprint-white flex-1">{vmClass.label}</span>
+                                  <span className="text-[10px] text-blueprint-text-dim">{vmClass.specs}</span>
+                                </label>
+                              ))}
                               <div className="px-2 py-1 text-[10px] font-semibold text-blueprint-text-secondary uppercase tracking-wider bg-blueprint-bg-hover border-y border-blueprint-border/30">
                                 Guaranteed (Reserved)
                               </div>
-                              {ut
-                                .filter((F) => F.guaranteed)
-                                .map((F) => (
-                                  <label
-                                    className="flex items-center gap-2 px-2 py-1.5 hover:bg-blueprint-bg-hover cursor-pointer"
-                                    key={F.value}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={X.includes(F.value)}
-                                      onChange={($) => {
-                                        const _ = $.target.checked ? [...X, F.value] : X.filter((ie) => ie !== F.value);
-                                        const Z = [...h.namespaces];
-                                        Z[D] = {
-                                          ...Z[D],
-                                          vmClasses: _,
-                                        };
-                                        p({
-                                          namespaces: Z,
-                                        });
-                                      }}
-                                      className="w-3.5 h-3.5 rounded border-blueprint-border text-purple-500 focus:ring-purple-500/30"
-                                    />
-                                    <span className="text-xs text-blueprint-white flex-1">{F.label}</span>
-                                    <span className="text-[10px] text-blueprint-text-dim">{F.specs}</span>
-                                  </label>
-                                ))}
-                              {X.some((F) => F.startsWith("guaranteed-")) && (
+                              {VM_CLASSES.filter((vmClass) => vmClass.guaranteed).map((vmClass) => (
+                                <label
+                                  className="flex items-center gap-2 px-2 py-1.5 hover:bg-blueprint-bg-hover cursor-pointer"
+                                  key={vmClass.value}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={vmClasses.includes(vmClass.value)}
+                                    onChange={(event) => {
+                                      const nextVmClasses = event.target.checked
+                                        ? [...vmClasses, vmClass.value]
+                                        : vmClasses.filter((selected) => selected !== vmClass.value);
+                                      const namespaces = [...supervisor.namespaces];
+                                      namespaces[namespaceIndex] = {
+                                        ...namespaces[namespaceIndex],
+                                        vmClasses: nextVmClasses,
+                                      };
+                                      onUpdate({
+                                        namespaces,
+                                      });
+                                    }}
+                                    className="w-3.5 h-3.5 rounded border-blueprint-border text-purple-500 focus:ring-purple-500/30"
+                                  />
+                                  <span className="text-xs text-blueprint-white flex-1">{vmClass.label}</span>
+                                  <span className="text-[10px] text-blueprint-text-dim">{vmClass.specs}</span>
+                                </label>
+                              ))}
+                              {vmClasses.some((vmClass) => vmClass.startsWith("guaranteed-")) && (
                                 <div className="px-2 py-1.5 border-t border-blueprint-border/30 bg-blueprint-amber/5">
                                   <p className="text-[10px] text-blueprint-amber">
                                     Guaranteed classes reserve resources even when idle. Consider cluster capacity.
@@ -3436,24 +3644,28 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                           )}
                         </div>
                       )}
-                      {h.networkingStack === "nsx-vpc" && (
+                      {supervisor.networkingStack === "nsx-vpc" && (
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           <div>
                             <label className="block text-[10px] text-blueprint-text-dim mb-0.5">Ingress CIDR</label>
                             <input
                               type="text"
-                              value={((me = y.networkConfig) == null ? undefined : me.ingressCidr) || ""}
-                              onChange={(F) => {
-                                const $ = [...h.namespaces];
-                                $[D] = {
-                                  ...$[D],
+                              value={
+                                ((ingressConfig = namespace.networkConfig) == null
+                                  ? undefined
+                                  : ingressConfig.ingressCidr) || ""
+                              }
+                              onChange={(event) => {
+                                const namespaces = [...supervisor.namespaces];
+                                namespaces[namespaceIndex] = {
+                                  ...namespaces[namespaceIndex],
                                   networkConfig: {
-                                    ...$[D].networkConfig,
-                                    ingressCidr: F.target.value,
+                                    ...namespaces[namespaceIndex].networkConfig,
+                                    ingressCidr: event.target.value,
                                   },
                                 };
-                                p({
-                                  namespaces: $,
+                                onUpdate({
+                                  namespaces,
                                 });
                               }}
                               className="bp-input text-xs w-full"
@@ -3464,18 +3676,22 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
                             <label className="block text-[10px] text-blueprint-text-dim mb-0.5">Egress CIDR</label>
                             <input
                               type="text"
-                              value={((se = y.networkConfig) == null ? undefined : se.egressCidr) || ""}
-                              onChange={(F) => {
-                                const $ = [...h.namespaces];
-                                $[D] = {
-                                  ...$[D],
+                              value={
+                                ((egressConfig = namespace.networkConfig) == null
+                                  ? undefined
+                                  : egressConfig.egressCidr) || ""
+                              }
+                              onChange={(event) => {
+                                const namespaces = [...supervisor.namespaces];
+                                namespaces[namespaceIndex] = {
+                                  ...namespaces[namespaceIndex],
                                   networkConfig: {
-                                    ...$[D].networkConfig,
-                                    egressCidr: F.target.value,
+                                    ...namespaces[namespaceIndex].networkConfig,
+                                    egressCidr: event.target.value,
                                   },
                                 };
-                                p({
-                                  namespaces: $,
+                                onUpdate({
+                                  namespaces,
                                 });
                               }}
                               className="bp-input text-xs w-full"
@@ -3495,17 +3711,17 @@ function _Component5({ cluster: s, domainClusterCount: f, availabilityZones: m, 
     </div>
   );
 }
-const mt = [1, 2, 4];
-const bt = [8, 12, 16, 24, 32, 48, 64, 96, 128];
-const ht = [256, 384, 512, 768, 1024, 1536, 2048];
-const vt = [0, 1, 2, 3];
-const gt = [2, 4, 6, 8, 10, 12, 16, 24];
-const ft = [400, 800, 1600, 3200, 3840, 6400, 7680, 15360];
-const jt = [1, 2, 3, 4, 5];
-const Nt = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
-const yt = [400, 800, 1200, 1600, 3200, 3840, 6400, 7680, 12000, 15360];
-const St = ["vsan-esa", "vsan-osa", "fc-vmfs", "nfs"];
-const Ct = {
+const WLD_CPU_SOCKET_OPTIONS = [1, 2, 4];
+const WLD_CORES_PER_SOCKET_OPTIONS = [8, 12, 16, 24, 32, 48, 64, 96, 128];
+const WLD_RAM_GB_OPTIONS = [256, 384, 512, 768, 1024, 1536, 2048];
+const WLD_FTT_OPTIONS = [0, 1, 2, 3];
+const WLD_NVME_DEVICE_COUNT_OPTIONS = [2, 4, 6, 8, 10, 12, 16, 24];
+const WLD_NVME_DEVICE_SIZE_OPTIONS = [400, 800, 1600, 3200, 3840, 6400, 7680, 15360];
+const WLD_DISK_GROUP_OPTIONS = [1, 2, 3, 4, 5];
+const WLD_CAPACITY_DISKS_PER_GROUP_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+const WLD_CAPACITY_DISK_SIZE_OPTIONS = [400, 800, 1200, 1600, 3200, 3840, 6400, 7680, 12000, 15360];
+const WLD_STORAGE_TYPE_OPTIONS = ["vsan-esa", "vsan-osa", "fc-vmfs", "nfs"];
+const WLD_STORAGE_TYPE_LABELS = {
   "vsan-esa": "vSAN ESA",
   "vsan-osa": "vSAN OSA",
   "fc-vmfs": "FC-VMFS",
@@ -3515,139 +3731,145 @@ const Ct = {
   "nvme-tcp": "NVMe-oTCP",
   "nvme-fc": "NVMe-oFC",
 };
-const xs = (s) => (s >= 1024 ? `${s} GB (${Number((s / 1024).toFixed(1))} TB)` : `${s} GB`);
-const us = (s) => (s === 0 ? "FTT=0 (No redundancy)" : `FTT=${s} (Tolerate ${s} failure${s > 1 ? "s" : ""})`);
-const Pe = (s) => (s >= 1000 ? `${(s / 1024).toFixed(1).replace(".0", "")} TB` : `${s} GB`);
-function _Component9({ value: s, min: f, max: m, onChange: p, label: G, hint: h }) {
-  const [g, b] = I.useState(String(s));
-  I.useEffect(() => b(String(s)), [s]);
-  const A = () => {
-    const d = parseInt(g);
-    if (d === s) {
-      b(String(s));
+const wldFormatRamGB = (gb) => (gb >= 1024 ? `${gb} GB (${Number((gb / 1024).toFixed(1))} TB)` : `${gb} GB`);
+const wldFormatFtt = (ftt) =>
+  ftt === 0 ? "FTT=0 (No redundancy)" : `FTT=${ftt} (Tolerate ${ftt} failure${ftt > 1 ? "s" : ""})`;
+const wldFormatDiskSize = (gb) => (gb >= 1000 ? `${(gb / 1024).toFixed(1).replace(".0", "")} TB` : `${gb} GB`);
+function WldHostCountInput({ value, min, max, onChange, label, hint }) {
+  const [draft, setDraft] = React.useState(String(value));
+  React.useEffect(() => setDraft(String(value)), [value]);
+  const commit = () => {
+    const parsed = parseInt(draft);
+    if (parsed === value) {
+      setDraft(String(value));
       return;
     }
-    const q = isNaN(d) || d < f ? f : Math.min(d, m);
-    b(String(q));
-    p(q);
+    const clamped = isNaN(parsed) || parsed < min ? min : Math.min(parsed, max);
+    setDraft(String(clamped));
+    onChange(clamped);
   };
   return (
     <div>
-      <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">{G}</label>
+      <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">{label}</label>
       <input
         type="text"
         inputMode="numeric"
-        value={g}
-        onChange={(d) => b(d.target.value)}
-        onFocus={(d) => d.target.select()}
-        onBlur={A}
-        onKeyDown={(d) => {
-          if (d.key === "Enter") {
-            A();
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onFocus={(event) => event.target.select()}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            commit();
           }
         }}
         className="bp-input w-full"
       />
-      <p className="text-xs text-blueprint-text-dim mt-1">{h}</p>
+      <p className="text-xs text-blueprint-text-dim mt-1">{hint}</p>
     </div>
   );
 }
-function _Component11({
-  workloadDomain: s,
-  expandedClusters: f,
-  isExpanded: m,
-  activeTab: p,
-  networkGateway: G,
-  managementSubnet: h,
-  applianceSubnet: g,
-  managementApplianceIPs: b,
-  occupiedIPs: A,
-  dnsDomain: d,
-  vmotionSubnet: q,
-  vtepSubnet: ne,
-  vsanSubnet: pe,
-  managementGateway: ae,
-  vmotionGateway: te,
-  vtepGateway: xe,
-  vsanGateway: ue,
+function WorkloadDomainCard({
+  workloadDomain,
+  expandedClusters,
+  isExpanded,
+  activeTab,
+  networkGateway,
+  managementSubnet,
+  applianceSubnet,
+  managementApplianceIPs,
+  occupiedIPs,
+  dnsDomain,
+  vmotionSubnet,
+  vtepSubnet,
+  vsanSubnet,
+  managementGateway,
+  vmotionGateway,
+  vtepGateway,
+  vsanGateway,
   hostManagementSubnet,
   nfsSubnet,
   nfsGateway,
-  onUpdateSegmentGateway: y,
-  startingHostIndex: D = 0,
-  onToggleExpanded: X,
-  onSetActiveTab: U,
-  onToggleClusterExpanded: me,
-  onUpdateDomain: se,
-  onRemoveDomain: F,
-  onAddCluster: $,
-  onUpdateCluster: _,
-  onRemoveCluster: Z,
-  onUpdateClusterHosts: ie,
-  onUpdateApplianceIPs: ge,
-  stretchedClusterEnabled: fe,
-  enterpriseStretchedConfigured: ye,
-  onToggleStretched: Se,
-  onToggleClusterStretched: be,
-  preferredSiteName: je,
-  secondarySiteName: he,
-  onHostSiteChange: oe,
-  availabilityZones: ce,
-  onHostPlacementChange: o,
-  onAutoAssignHosts: l,
-  onAddClusterStorage: x,
-  onUpdateClusterStorage: j,
-  onRemoveClusterStorage: a,
-  onSetStorageModel: C,
-  onAddStorageCluster: B,
-  onUpdateStorageCluster: O,
-  onRemoveStorageCluster: Y,
-  faultDomains: r,
-  onUpdateSupervisor: N,
+  onUpdateSegmentGateway,
+  startingHostIndex = 0,
+  onToggleExpanded,
+  onSetActiveTab,
+  onToggleClusterExpanded,
+  onUpdateDomain,
+  onRemoveDomain,
+  onAddCluster,
+  onUpdateCluster,
+  onRemoveCluster,
+  onUpdateClusterHosts,
+  onUpdateApplianceIPs,
+  stretchedClusterEnabled,
+  enterpriseStretchedConfigured,
+  onToggleStretched,
+  onToggleClusterStretched,
+  preferredSiteName,
+  secondarySiteName,
+  onHostSiteChange,
+  availabilityZones,
+  onHostPlacementChange,
+  onAutoAssignHosts,
+  onAddClusterStorage,
+  onUpdateClusterStorage,
+  onRemoveClusterStorage,
+  onSetStorageModel,
+  onAddStorageCluster,
+  onUpdateStorageCluster,
+  onRemoveStorageCluster,
+  faultDomains,
+  onUpdateSupervisor,
 }) {
-  var V;
-  const c = s;
-  const M = T((i) => i.design.labMode);
-  const u = T((i) => i.design.version);
-  const k = I.useMemo(() => {
-    const i = c.clusters;
+  var nsxAdvanced;
+  const domain = workloadDomain;
+  const labMode = useDesignStore((state) => state.design.labMode);
+  const version = useDesignStore((state) => state.design.version);
+  const totals = React.useMemo(() => {
+    const clusters = domain.clusters;
     return {
-      clusterCount: i.length,
-      totalHosts: i.reduce((E, z) => E + z.hostCount, 0),
-      totalCpu: i.reduce((E, z) => E + z.hostCount * z.hostSpec.cpuSockets * z.hostSpec.coresPerSocket, 0),
-      totalRamTB: (i.reduce((E, z) => E + z.hostCount * z.hostSpec.ramGB, 0) / 1024).toFixed(1),
+      clusterCount: clusters.length,
+      totalHosts: clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0),
+      totalCpu: clusters.reduce(
+        (sum, cluster) => sum + cluster.hostCount * cluster.hostSpec.cpuSockets * cluster.hostSpec.coresPerSocket,
+        0,
+      ),
+      totalRamTB: (
+        clusters.reduce((sum, cluster) => sum + cluster.hostCount * cluster.hostSpec.ramGB, 0) / 1024
+      ).toFixed(1),
     };
-  }, [c.clusters]);
-  const R = ((V = c.nsxAdvanced) == null ? undefined : V.edgeClusters) || [];
-  const W = c.name.replace(/\s+/g, "-").toLowerCase();
-  const ee = (d == null ? undefined : d.trim()) || kt;
-  I.useEffect(() => {
-    var w;
-    const i = [];
-    for (const v of R) {
-      for (let K = 1; K <= v.memberCount; K++) {
-        i.push(`${W}-nsx-edge-${String(K).padStart(2, "0")}.${ee}`);
+  }, [domain.clusters]);
+  const edgeClusters = ((nsxAdvanced = domain.nsxAdvanced) == null ? undefined : nsxAdvanced.edgeClusters) || [];
+  const domainSlug = domain.name.replace(/\s+/g, "-").toLowerCase();
+  const dnsSuffix = (dnsDomain == null ? undefined : dnsDomain.trim()) || DEFAULT_DNS_DOMAIN;
+  React.useEffect(() => {
+    var applianceIps;
+    const expectedHostnames = [];
+    for (const edgeCluster of edgeClusters) {
+      for (let member = 1; member <= edgeCluster.memberCount; member++) {
+        expectedHostnames.push(`${domainSlug}-nsx-edge-${String(member).padStart(2, "0")}.${dnsSuffix}`);
       }
     }
-    const E = ((w = c.applianceIPs) == null ? undefined : w.nsxEdge) || [];
-    const z = E.map((v) => v.hostname);
-    if (JSON.stringify(z) === JSON.stringify(i)) {
+    const currentEdges = ((applianceIps = domain.applianceIPs) == null ? undefined : applianceIps.nsxEdge) || [];
+    const currentHostnames = currentEdges.map((edge) => edge.hostname);
+    if (JSON.stringify(currentHostnames) === JSON.stringify(expectedHostnames)) {
       return;
     }
-    const n = new Map(E.map((v) => [v.hostname, v]));
-    const t = i.map(
-      (v) =>
-        n.get(v) || {
-          hostname: v,
+    const edgesByHostname = new Map(currentEdges.map((edge) => [edge.hostname, edge]));
+    const nextEdges = expectedHostnames.map(
+      (hostname) =>
+        edgesByHostname.get(hostname) || {
+          hostname,
           ipAddress: "",
           subnetMask: "255.255.255.0",
-          gateway: G || "",
+          gateway: networkGateway || "",
         },
     );
-    ge({
-      nsxEdge: t,
+    onUpdateApplianceIPs({
+      nsxEdge: nextEdges,
     });
-  }, [R, W, ee]);
+  }, [edgeClusters, domainSlug, dnsSuffix]);
   return (
     <div className="bp-card p-6">
       <div className="flex justify-between items-start mb-4">
@@ -3655,36 +3877,36 @@ function _Component11({
           <div className="w-3 h-3 bg-blueprint-amber rounded-full shadow-[0_0_8px_rgba(243,156,18,0.5)]" />
           <input
             type="text"
-            value={c.name}
-            onChange={(i) =>
-              se({
-                name: i.target.value,
+            value={domain.name}
+            onChange={(event) =>
+              onUpdateDomain({
+                name: event.target.value,
               })
             }
             className="text-lg font-semibold bg-transparent text-blueprint-white border-b border-transparent hover:border-blueprint-border focus:border-blueprint-cyan focus:outline-hidden"
           />
           <button
-            onClick={X}
+            onClick={onToggleExpanded}
             className="ml-2 p-1.5 text-blueprint-amber hover:text-blueprint-white rounded transition-colors"
           >
-            {m ? <_Component3 size={22} strokeWidth={2.5} /> : <Ne size={22} strokeWidth={2.5} />}
+            {isExpanded ? <ChevronUp size={22} strokeWidth={2.5} /> : <ChevronDown size={22} strokeWidth={2.5} />}
           </button>
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={$}
+            onClick={onAddCluster}
             className="flex items-center gap-1 px-2 py-1 text-xs bg-blueprint-amber/10 text-blueprint-amber border border-blueprint-amber/30 rounded-sm hover:bg-blueprint-amber/20"
           >
-            <$e size={14} />
+            <Plus size={14} />
             Add Cluster
           </button>
           <div className="w-px h-6 bg-blueprint-border" />
           <button
-            onClick={F}
+            onClick={onRemoveDomain}
             className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/10 border border-red-500/30 rounded-sm transition-colors"
             title="Remove entire workload domain"
           >
-            <_Component size={14} />
+            <Trash2 size={14} />
             Remove Domain
           </button>
         </div>
@@ -3692,166 +3914,177 @@ function _Component11({
       <div className="grid grid-cols-4 gap-4 text-sm">
         <div className="bp-stat-card p-3">
           <div className="text-blueprint-amber text-xs font-medium uppercase tracking-wider">Clusters</div>
-          <div className="text-xl font-bold text-blueprint-white bp-mono">{k.clusterCount}</div>
+          <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.clusterCount}</div>
         </div>
         <div className="bp-stat-card p-3">
           <div className="text-blueprint-amber text-xs font-medium uppercase tracking-wider">Total Hosts</div>
-          <div className="text-xl font-bold text-blueprint-white bp-mono">{k.totalHosts}</div>
+          <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalHosts}</div>
         </div>
         <div className="bp-stat-card p-3">
           <div className="text-blueprint-amber text-xs font-medium tracking-wider">TOTAL pCPUs</div>
-          <div className="text-xl font-bold text-blueprint-white bp-mono">{k.totalCpu}</div>
+          <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalCpu}</div>
         </div>
         <div className="bp-stat-card p-3">
           <div className="text-blueprint-amber text-xs font-medium uppercase tracking-wider">Total RAM</div>
-          <div className="text-xl font-bold text-blueprint-white bp-mono">{k.totalRamTB} TB</div>
+          <div className="text-xl font-bold text-blueprint-white bp-mono">{totals.totalRamTB} TB</div>
         </div>
       </div>
-      {m && (
-        <e.Fragment>
+      {isExpanded && (
+        <jsxRuntime.Fragment>
           <div className="flex gap-2 mb-4 mt-4">
             <button
-              onClick={() => U("clusters")}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${p === "clusters" ? "bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/30" : "bg-blueprint-bg-hover text-blueprint-text-secondary hover:text-blueprint-white border border-blueprint-border"}`}
+              onClick={() => onSetActiveTab("clusters")}
+              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === "clusters" ? "bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/30" : "bg-blueprint-bg-hover text-blueprint-text-secondary hover:text-blueprint-white border border-blueprint-border"}`}
             >
-              <Be size={16} />
+              <Server size={16} />
               Clusters & Hosts
             </button>
             <button
-              onClick={() => U("appliance-ips")}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${p === "appliance-ips" ? "bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/30" : "bg-blueprint-bg-hover text-blueprint-text-secondary hover:text-blueprint-white border border-blueprint-border"}`}
+              onClick={() => onSetActiveTab("appliance-ips")}
+              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === "appliance-ips" ? "bg-blueprint-amber/20 text-blueprint-amber border border-blueprint-amber/30" : "bg-blueprint-bg-hover text-blueprint-text-secondary hover:text-blueprint-white border border-blueprint-border"}`}
             >
-              <Jt size={16} />
+              <Settings size={16} />
               Appliance IPs
             </button>
-            <_Component8
-              to={`/nsx?domain=${c.id}`}
+            <Link
+              to={`/nsx?domain=${domain.id}`}
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-colors bg-blueprint-bg-hover text-blueprint-text-secondary hover:text-blueprint-white border border-blueprint-border"
             >
-              <Ut size={16} />
+              <ExternalLink size={16} />
               NSX Config
-            </_Component8>
+            </Link>
           </div>
-          {p === "clusters" && (
+          {activeTab === "clusters" && (
             <div className="space-y-4 mb-4">
-              {c.clusters.map((i) => {
-                var E;
-                var z;
-                var n;
+              {domain.clusters.map((cluster) => {
+                var stretchedForToggle;
+                var stretchedForLabel;
+                var stretchedForHostTable;
                 return (
-                  <div className="border border-blueprint-border rounded-lg bg-blueprint-bg" key={i.id}>
+                  <div className="border border-blueprint-border rounded-lg bg-blueprint-bg" key={cluster.id}>
                     <div
                       className="flex items-center justify-between p-3 bg-blueprint-bg-hover rounded-t-lg cursor-pointer"
-                      onClick={() => me(`${c.id}-${i.id}`)}
+                      onClick={() => onToggleClusterExpanded(`${domain.id}-${cluster.id}`)}
                     >
                       <div className="flex items-center gap-3">
-                        <Be size={18} className="text-blueprint-amber" />
+                        <Server size={18} className="text-blueprint-amber" />
                         <div>
                           <input
                             type="text"
-                            value={i.name}
-                            onChange={(t) => {
-                              t.stopPropagation();
-                              _(i.id, {
-                                name: t.target.value,
+                            value={cluster.name}
+                            onChange={(event) => {
+                              event.stopPropagation();
+                              onUpdateCluster(cluster.id, {
+                                name: event.target.value,
                               });
                             }}
-                            onClick={(t) => t.stopPropagation()}
+                            onClick={(event) => event.stopPropagation()}
                             className="font-medium bg-transparent text-blueprint-white border-b border-transparent hover:border-blueprint-border focus:border-blueprint-amber focus:outline-hidden"
                           />
                           <div className="text-xs text-blueprint-text-dim bp-mono">
-                            {i.hostCount} hosts * {i.hostSpec.cpuSockets * i.hostSpec.coresPerSocket * i.hostCount} CPU
-                            * {((i.hostSpec.ramGB * i.hostCount) / 1024).toFixed(1)} TB RAM
+                            {cluster.hostCount} hosts *{" "}
+                            {cluster.hostSpec.cpuSockets * cluster.hostSpec.coresPerSocket * cluster.hostCount} CPU *{" "}
+                            {((cluster.hostSpec.ramGB * cluster.hostCount) / 1024).toFixed(1)} TB RAM
                           </div>
                         </div>
-                        {Gt(i.hostCount, u, M, false) && <Bt minHosts={We(u, false)} />}
+                        {isBelowProductionMin(cluster.hostCount, version, labMode, false) && (
+                          <BelowProdMinBadge minHosts={productionMinHosts(version, false)} />
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-blueprint-text-secondary">
                         {(() => {
-                          const t = le(i, c.storageType).type;
-                          return t === "vsan-osa" || t === "vsan-esa";
+                          const storageTypeName = clusterStorageType(cluster, domain.storageType).type;
+                          return storageTypeName === "vsan-osa" || storageTypeName === "vsan-esa";
                         })() && (
                           <div
                             className="flex items-center gap-2 mr-2"
-                            onClick={(t) => t.stopPropagation()}
+                            onClick={(event) => event.stopPropagation()}
                             title="Toggle stretched vSAN for this cluster"
                           >
                             <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
-                                checked={((E = i.stretchedCluster) == null ? undefined : E.enabled) || false}
-                                onChange={(t) => (be == null ? undefined : be(i.id, t.target.checked))}
+                                checked={
+                                  ((stretchedForToggle = cluster.stretchedCluster) == null
+                                    ? undefined
+                                    : stretchedForToggle.enabled) || false
+                                }
+                                onChange={(event) =>
+                                  onToggleClusterStretched == null
+                                    ? undefined
+                                    : onToggleClusterStretched(cluster.id, event.target.checked)
+                                }
                                 className="sr-only peer"
                               />
                               <div className="w-9 h-5 bg-blueprint-bg-hover peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:inset-s-[2px] after:bg-blueprint-text-dim after:border-blueprint-border after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blueprint-amber/60" />
                             </label>
                             <span
-                              className={`text-xs font-medium ${(z = i.stretchedCluster) != null && z.enabled ? "text-blueprint-amber" : "text-blueprint-text-dim"}`}
+                              className={`text-xs font-medium ${(stretchedForLabel = cluster.stretchedCluster) != null && stretchedForLabel.enabled ? "text-blueprint-amber" : "text-blueprint-text-dim"}`}
                             >
                               Stretched vSAN
                             </span>
                           </div>
                         )}
-                        {c.clusters.length > 1 && (
+                        {domain.clusters.length > 1 && (
                           <button
-                            onClick={(t) => {
-                              t.stopPropagation();
-                              Z(i.id);
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRemoveCluster(cluster.id);
                             }}
                             className="p-1.5 text-blueprint-text-dim hover:text-blueprint-amber transition-colors"
                             title="Remove cluster"
                           >
-                            <_Component size={16} />
+                            <Trash2 size={16} />
                           </button>
                         )}
                         <span className="p-1 text-blueprint-amber">
-                          {f[`${c.id}-${i.id}`] ? (
-                            <_Component3 size={22} strokeWidth={2.5} />
+                          {expandedClusters[`${domain.id}-${cluster.id}`] ? (
+                            <ChevronUp size={22} strokeWidth={2.5} />
                           ) : (
-                            <Ne size={22} strokeWidth={2.5} />
+                            <ChevronDown size={22} strokeWidth={2.5} />
                           )}
                         </span>
                       </div>
                     </div>
-                    {f[`${c.id}-${i.id}`] && (
+                    {expandedClusters[`${domain.id}-${cluster.id}`] && (
                       <div className="p-4 bg-blueprint-bg">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          <_Component9
-                            value={i.hostCount}
-                            min={M ? 2 : 3}
+                          <WldHostCountInput
+                            value={cluster.hostCount}
+                            min={labMode ? 2 : 3}
                             max={64}
-                            onChange={(t) =>
-                              _(i.id, {
-                                hostCount: t,
+                            onChange={(hostCount) =>
+                              onUpdateCluster(cluster.id, {
+                                hostCount,
                               })
                             }
                             label="Host Count"
-                            hint={M ? "Minimum 2 hosts (Lab Mode override)" : "Minimum 3 hosts for workload"}
+                            hint={labMode ? "Minimum 2 hosts (Lab Mode override)" : "Minimum 3 hosts for workload"}
                           />
                           <div>
                             <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
                               pCPU Sockets per Host
                             </label>
                             <select
-                              value={i.hostSpec.cpuSockets}
-                              onChange={(t) =>
-                                _(i.id, {
+                              value={cluster.hostSpec.cpuSockets}
+                              onChange={(event) =>
+                                onUpdateCluster(cluster.id, {
                                   hostSpec: {
-                                    ...i.hostSpec,
-                                    cpuSockets: parseInt(t.target.value),
+                                    ...cluster.hostSpec,
+                                    cpuSockets: parseInt(event.target.value),
                                   },
                                 })
                               }
                               className="bp-input w-full"
                             >
-                              <J
-                                value={i.hostSpec.cpuSockets}
-                                presets={mt}
-                                format={(t) => `${t} Socket${t > 1 ? "s" : ""}`}
+                              <CustomValueNote
+                                value={cluster.hostSpec.cpuSockets}
+                                presets={WLD_CPU_SOCKET_OPTIONS}
+                                format={(sockets) => `${sockets} Socket${sockets > 1 ? "s" : ""}`}
                               />
-                              {mt.map((t) => (
-                                <option value={t} key={t}>
-                                  {t} Socket{t > 1 ? "s" : ""}
+                              {WLD_CPU_SOCKET_OPTIONS.map((sockets) => (
+                                <option value={sockets} key={sockets}>
+                                  {sockets} Socket{sockets > 1 ? "s" : ""}
                                 </option>
                               ))}
                             </select>
@@ -3861,21 +4094,25 @@ function _Component11({
                               Cores per Socket
                             </label>
                             <select
-                              value={i.hostSpec.coresPerSocket}
-                              onChange={(t) =>
-                                _(i.id, {
+                              value={cluster.hostSpec.coresPerSocket}
+                              onChange={(event) =>
+                                onUpdateCluster(cluster.id, {
                                   hostSpec: {
-                                    ...i.hostSpec,
-                                    coresPerSocket: parseInt(t.target.value),
+                                    ...cluster.hostSpec,
+                                    coresPerSocket: parseInt(event.target.value),
                                   },
                                 })
                               }
                               className="bp-input w-full"
                             >
-                              <J value={i.hostSpec.coresPerSocket} presets={bt} format={(t) => `${t} Cores`} />
-                              {bt.map((t) => (
-                                <option value={t} key={t}>
-                                  {t} Cores
+                              <CustomValueNote
+                                value={cluster.hostSpec.coresPerSocket}
+                                presets={WLD_CORES_PER_SOCKET_OPTIONS}
+                                format={(cores) => `${cores} Cores`}
+                              />
+                              {WLD_CORES_PER_SOCKET_OPTIONS.map((cores) => (
+                                <option value={cores} key={cores}>
+                                  {cores} Cores
                                 </option>
                               ))}
                             </select>
@@ -3885,34 +4122,38 @@ function _Component11({
                               RAM per Host (GB)
                             </label>
                             <select
-                              value={i.hostSpec.ramGB}
-                              onChange={(t) =>
-                                _(i.id, {
+                              value={cluster.hostSpec.ramGB}
+                              onChange={(event) =>
+                                onUpdateCluster(cluster.id, {
                                   hostSpec: {
-                                    ...i.hostSpec,
-                                    ramGB: parseInt(t.target.value),
+                                    ...cluster.hostSpec,
+                                    ramGB: parseInt(event.target.value),
                                   },
                                 })
                               }
                               className="bp-input w-full"
                             >
-                              <J value={i.hostSpec.ramGB} presets={ht} format={(t) => `${t} GB`} />
-                              {ht.map((t) => (
-                                <option value={t} key={t}>
-                                  {xs(t)}
+                              <CustomValueNote
+                                value={cluster.hostSpec.ramGB}
+                                presets={WLD_RAM_GB_OPTIONS}
+                                format={(ramGB) => `${ramGB} GB`}
+                              />
+                              {WLD_RAM_GB_OPTIONS.map((ramGB) => (
+                                <option value={ramGB} key={ramGB}>
+                                  {wldFormatRamGB(ramGB)}
                                 </option>
                               ))}
                             </select>
                           </div>
                           <div className="md:col-span-3">
-                            <Tt
-                              hostSpec={i.hostSpec}
-                              hostCount={i.hostCount}
-                              onChange={(t) =>
-                                _(i.id, {
+                            <MemoryTieringSettings
+                              hostSpec={cluster.hostSpec}
+                              hostCount={cluster.hostCount}
+                              onChange={(memoryTiering) =>
+                                onUpdateCluster(cluster.id, {
                                   hostSpec: {
-                                    ...i.hostSpec,
-                                    memoryTiering: t,
+                                    ...cluster.hostSpec,
+                                    memoryTiering,
                                   },
                                 })
                               }
@@ -3925,12 +4166,12 @@ function _Component11({
                               </label>
                             </div>
                             {(() => {
-                              const t = le(i, c.storageType);
-                              const w = (v) => {
-                                _(i.id, {
+                              const storage = clusterStorageType(cluster, domain.storageType);
+                              const updateStorage = (updates) => {
+                                onUpdateCluster(cluster.id, {
                                   storageType: {
-                                    ...t,
-                                    ...v,
+                                    ...storage,
+                                    ...updates,
                                   },
                                 });
                               };
@@ -3941,22 +4182,26 @@ function _Component11({
                                       Storage Type
                                     </label>
                                     <select
-                                      value={t.type}
-                                      onChange={(v) => {
-                                        const K = v.target.value;
-                                        _(i.id, {
+                                      value={storage.type}
+                                      onChange={(event) => {
+                                        const type = event.target.value;
+                                        onUpdateCluster(cluster.id, {
                                           storageType: {
-                                            ...t,
-                                            type: K,
+                                            ...storage,
+                                            type,
                                           },
                                         });
                                       }}
                                       className="bp-input w-full"
                                     >
-                                      <J value={t.type} presets={St} format={(v) => Ct[v]} />
-                                      {St.map((v) => (
-                                        <option value={v} key={v}>
-                                          {Ct[v]}
+                                      <CustomValueNote
+                                        value={storage.type}
+                                        presets={WLD_STORAGE_TYPE_OPTIONS}
+                                        format={(type) => WLD_STORAGE_TYPE_LABELS[type]}
+                                      />
+                                      {WLD_STORAGE_TYPE_OPTIONS.map((type) => (
+                                        <option value={type} key={type}>
+                                          {WLD_STORAGE_TYPE_LABELS[type]}
                                         </option>
                                       ))}
                                     </select>
@@ -3968,68 +4213,78 @@ function _Component11({
                                     <input
                                       type="number"
                                       min={1}
-                                      onFocus={(v) => v.target.select()}
-                                      value={t.capacityTB}
-                                      onChange={(v) =>
-                                        w({
-                                          capacityTB: parseInt(v.target.value) || 1,
+                                      onFocus={(event) => event.target.select()}
+                                      value={storage.capacityTB}
+                                      onChange={(event) =>
+                                        updateStorage({
+                                          capacityTB: parseInt(event.target.value) || 1,
                                         })
                                       }
                                       className="bp-input w-full"
                                     />
                                   </div>
-                                  {(t.type === "vsan-osa" || t.type === "vsan-esa" || t.type === "nfs") && (
+                                  {(storage.type === "vsan-osa" ||
+                                    storage.type === "vsan-esa" ||
+                                    storage.type === "nfs") && (
                                     <div>
                                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                         Datastore Name
                                       </label>
                                       <input
                                         type="text"
-                                        data-testid={`datastore-name-wld-${c.id}-${c.clusters.indexOf(i)}`}
-                                        value={t.datastoreName || ""}
-                                        onChange={(v) =>
-                                          w({
-                                            datastoreName: v.target.value,
+                                        data-testid={`datastore-name-wld-${domain.id}-${domain.clusters.indexOf(cluster)}`}
+                                        value={storage.datastoreName || ""}
+                                        onChange={(event) =>
+                                          updateStorage({
+                                            datastoreName: event.target.value,
                                           })
                                         }
-                                        placeholder={vcfx.datastorePlaceholder(c, c.clusters.indexOf(i), t)}
+                                        placeholder={vcfx.datastorePlaceholder(
+                                          domain,
+                                          domain.clusters.indexOf(cluster),
+                                          storage,
+                                        )}
                                         className="bp-input w-full"
                                       />
                                     </div>
                                   )}
-                                  {(t.type === "vsan-osa" || t.type === "vsan-esa") && (
+                                  {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                                     <div>
                                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                         Failures to Tolerate
                                       </label>
                                       <select
-                                        value={t.ftt}
-                                        onChange={(v) =>
-                                          w({
-                                            ftt: parseInt(v.target.value),
+                                        value={storage.ftt}
+                                        onChange={(event) =>
+                                          updateStorage({
+                                            ftt: parseInt(event.target.value),
                                           })
                                         }
                                         className="bp-input w-full"
                                       >
-                                        <J value={t.ftt} presets={vt} format={(v) => `FTT=${v}`} />
-                                        {vt.map((v) => (
-                                          <option value={v} key={v}>
-                                            {us(v)}
+                                        <CustomValueNote
+                                          value={storage.ftt}
+                                          presets={WLD_FTT_OPTIONS}
+                                          format={(ftt) => `FTT=${ftt}`}
+                                        />
+                                        {WLD_FTT_OPTIONS.map((ftt) => (
+                                          <option value={ftt} key={ftt}>
+                                            {wldFormatFtt(ftt)}
                                           </option>
                                         ))}
                                       </select>
                                     </div>
                                   )}
-                                  {(t.type === "vsan-osa" || t.type === "vsan-esa") && (
+                                  {(storage.type === "vsan-osa" || storage.type === "vsan-esa") && (
                                     <div>
                                       <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                         RAID Type
                                       </label>
                                       <select
-                                        value={t.raidType}
-                                        onChange={(v) =>
-                                          w({
-                                            raidType: v.target.value,
+                                        value={storage.raidType}
+                                        onChange={(event) =>
+                                          updateStorage({
+                                            raidType: event.target.value,
                                           })
                                         }
                                         className="bp-input w-full"
@@ -4038,24 +4293,28 @@ function _Component11({
                                         <option value="raid5">RAID-5 (Erasure Coding)</option>
                                         <option value="raid6">RAID-6 (Erasure Coding)</option>
                                       </select>
-                                      <Ie storage={t} />
+                                      <VsanEsaBadge storage={storage} />
                                     </div>
                                   )}
-                                  {t.type === "fc-vmfs" && (
-                                    <e.Fragment>
+                                  {storage.type === "fc-vmfs" && (
+                                    <jsxRuntime.Fragment>
                                       <div>
                                         <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                           FC Datastore Name
                                         </label>
                                         <input
                                           type="text"
-                                          value={t.fcDatastoreName || ""}
-                                          onChange={(v) =>
-                                            w({
-                                              fcDatastoreName: v.target.value,
+                                          value={storage.fcDatastoreName || ""}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              fcDatastoreName: event.target.value,
                                             })
                                           }
-                                          placeholder={vcfx.datastorePlaceholder(c, c.clusters.indexOf(i), t)}
+                                          placeholder={vcfx.datastorePlaceholder(
+                                            domain,
+                                            domain.clusters.indexOf(cluster),
+                                            storage,
+                                          )}
                                           className="bp-input w-full"
                                         />
                                       </div>
@@ -4065,30 +4324,30 @@ function _Component11({
                                         </label>
                                         <input
                                           type="text"
-                                          value={t.fcWwn || ""}
-                                          onChange={(v) =>
-                                            w({
-                                              fcWwn: v.target.value,
+                                          value={storage.fcWwn || ""}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              fcWwn: event.target.value,
                                             })
                                           }
                                           placeholder="50:00:09:72:08:00:00:01"
                                           className="bp-input w-full"
                                         />
                                       </div>
-                                    </e.Fragment>
+                                    </jsxRuntime.Fragment>
                                   )}
-                                  {t.type === "nfs" && (
-                                    <e.Fragment>
+                                  {storage.type === "nfs" && (
+                                    <jsxRuntime.Fragment>
                                       <div>
                                         <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                           NFS Version
                                         </label>
                                         <select
-                                          value={t.nfsVersion || "v3"}
-                                          onChange={(v) =>
-                                            w({
-                                              nfsVersion: v.target.value,
-                                              ...(v.target.value === "v3"
+                                          value={storage.nfsVersion || "v3"}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              nfsVersion: event.target.value,
+                                              ...(event.target.value === "v3"
                                                 ? {
                                                     nfsMultipathEnabled: false,
                                                     nfsKerberosEnabled: false,
@@ -4110,10 +4369,10 @@ function _Component11({
                                         </label>
                                         <input
                                           type="text"
-                                          value={t.nfsServer || ""}
-                                          onChange={(v) =>
-                                            w({
-                                              nfsServer: v.target.value,
+                                          value={storage.nfsServer || ""}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              nfsServer: event.target.value,
                                             })
                                           }
                                           placeholder="192.168.1.100 or nfs.example.com"
@@ -4126,26 +4385,26 @@ function _Component11({
                                         </label>
                                         <input
                                           type="text"
-                                          value={t.nfsExportPath || ""}
-                                          onChange={(v) =>
-                                            w({
-                                              nfsExportPath: v.target.value,
+                                          value={storage.nfsExportPath || ""}
+                                          onChange={(event) =>
+                                            updateStorage({
+                                              nfsExportPath: event.target.value,
                                             })
                                           }
                                           placeholder="/exports/vcf-datastore"
                                           className="bp-input w-full"
                                         />
                                       </div>
-                                      {t.nfsVersion === "v4.1" && (
-                                        <e.Fragment>
+                                      {storage.nfsVersion === "v4.1" && (
+                                        <jsxRuntime.Fragment>
                                           <div className="md:col-span-3">
                                             <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                                               <input
                                                 type="checkbox"
-                                                checked={t.nfsMultipathEnabled || false}
-                                                onChange={(v) =>
-                                                  w({
-                                                    nfsMultipathEnabled: v.target.checked,
+                                                checked={storage.nfsMultipathEnabled || false}
+                                                onChange={(event) =>
+                                                  updateStorage({
+                                                    nfsMultipathEnabled: event.target.checked,
                                                   })
                                                 }
                                                 className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -4157,10 +4416,10 @@ function _Component11({
                                             <label className="flex items-center gap-2 text-xs font-medium text-blueprint-text-secondary cursor-pointer">
                                               <input
                                                 type="checkbox"
-                                                checked={t.nfsKerberosEnabled || false}
-                                                onChange={(v) =>
-                                                  w({
-                                                    nfsKerberosEnabled: v.target.checked,
+                                                checked={storage.nfsKerberosEnabled || false}
+                                                onChange={(event) =>
+                                                  updateStorage({
+                                                    nfsKerberosEnabled: event.target.checked,
                                                   })
                                                 }
                                                 className="rounded-sm border-blueprint-border text-blueprint-cyan focus:ring-blueprint-cyan"
@@ -4168,18 +4427,18 @@ function _Component11({
                                               Enable Kerberos Authentication
                                             </label>
                                           </div>
-                                          {t.nfsKerberosEnabled && (
-                                            <e.Fragment>
+                                          {storage.nfsKerberosEnabled && (
+                                            <jsxRuntime.Fragment>
                                               <div>
                                                 <label className="block text-xs font-medium text-blueprint-text-secondary mb-1">
                                                   Kerberos Realm
                                                 </label>
                                                 <input
                                                   type="text"
-                                                  value={t.nfsKerberosRealm || ""}
-                                                  onChange={(v) =>
-                                                    w({
-                                                      nfsKerberosRealm: v.target.value,
+                                                  value={storage.nfsKerberosRealm || ""}
+                                                  onChange={(event) =>
+                                                    updateStorage({
+                                                      nfsKerberosRealm: event.target.value,
                                                     })
                                                   }
                                                   placeholder="CORP.EXAMPLE.COM"
@@ -4192,98 +4451,98 @@ function _Component11({
                                                 </label>
                                                 <input
                                                   type="text"
-                                                  value={t.nfsKerberosKdc || ""}
-                                                  onChange={(v) =>
-                                                    w({
-                                                      nfsKerberosKdc: v.target.value,
+                                                  value={storage.nfsKerberosKdc || ""}
+                                                  onChange={(event) =>
+                                                    updateStorage({
+                                                      nfsKerberosKdc: event.target.value,
                                                     })
                                                   }
                                                   placeholder="kdc.corp.example.com"
                                                   className="bp-input w-full"
                                                 />
                                               </div>
-                                            </e.Fragment>
+                                            </jsxRuntime.Fragment>
                                           )}
-                                        </e.Fragment>
+                                        </jsxRuntime.Fragment>
                                       )}
-                                    </e.Fragment>
+                                    </jsxRuntime.Fragment>
                                   )}
                                 </div>
                               );
                             })()}
                           </div>
                           {(() => {
-                            const t = le(i, c.storageType);
-                            return t.type === "vsan-esa" || t.type === "vsan-osa";
+                            const storage = clusterStorageType(cluster, domain.storageType);
+                            return storage.type === "vsan-esa" || storage.type === "vsan-osa";
                           })() &&
                             (() => {
-                              const t = i.hostSpec.storageDevices;
-                              const w = le(i, c.storageType);
-                              const v = w.type === "vsan-esa";
-                              const K = (S) => {
-                                const H = {
-                                  ...(t || {}),
-                                  ...S,
+                              const devices = cluster.hostSpec.storageDevices;
+                              const storage = clusterStorageType(cluster, domain.storageType);
+                              const isEsa = storage.type === "vsan-esa";
+                              const updateDevices = (updates) => {
+                                const nextDevices = {
+                                  ...(devices || {}),
+                                  ...updates,
                                 };
-                                _(i.id, {
+                                onUpdateCluster(cluster.id, {
                                   hostSpec: {
-                                    ...i.hostSpec,
-                                    storageDevices: H,
+                                    ...cluster.hostSpec,
+                                    storageDevices: nextDevices,
                                   },
                                 });
-                                let re;
-                                if (v) {
-                                  const de = H.nvmeDevices ?? 4;
-                                  const Ee = H.nvmeDeviceSizeGB ?? 1600;
-                                  re = (de * Ee * i.hostCount) / 1024;
+                                let rawCapacityTB;
+                                if (isEsa) {
+                                  const deviceCount = nextDevices.nvmeDevices ?? 4;
+                                  const deviceSizeGB = nextDevices.nvmeDeviceSizeGB ?? 1600;
+                                  rawCapacityTB = (deviceCount * deviceSizeGB * cluster.hostCount) / 1024;
                                 } else {
-                                  const de = H.diskGroups ?? 1;
-                                  const Ee = H.capacityDisksPerGroup ?? 6;
-                                  const Ae = H.capacityDiskSizeGB ?? 1600;
-                                  re = (de * Ee * Ae * i.hostCount) / 1024;
+                                  const diskGroups = nextDevices.diskGroups ?? 1;
+                                  const disksPerGroup = nextDevices.capacityDisksPerGroup ?? 6;
+                                  const diskSizeGB = nextDevices.capacityDiskSizeGB ?? 1600;
+                                  rawCapacityTB = (diskGroups * disksPerGroup * diskSizeGB * cluster.hostCount) / 1024;
                                 }
-                                const Q = Math.round(re * 10) / 10;
-                                if (Xe(i)) {
-                                  _(i.id, {
+                                const roundedCapacityTB = Math.round(rawCapacityTB * 10) / 10;
+                                if (hasOwnStorageType(cluster)) {
+                                  onUpdateCluster(cluster.id, {
                                     storageType: {
-                                      ...w,
-                                      capacityTB: Q,
+                                      ...storage,
+                                      capacityTB: roundedCapacityTB,
                                     },
                                   });
                                 } else {
-                                  se({
+                                  onUpdateDomain({
                                     storageType: {
-                                      ...c.storageType,
-                                      capacityTB: Q,
+                                      ...domain.storageType,
+                                      capacityTB: roundedCapacityTB,
                                     },
                                   });
                                 }
                               };
                               return (
-                                <e.Fragment>
-                                  {v ? (
-                                    <e.Fragment>
+                                <jsxRuntime.Fragment>
+                                  {isEsa ? (
+                                    <jsxRuntime.Fragment>
                                       <div>
                                         <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
                                           NVMe Devices per Host
                                         </label>
                                         <select
-                                          value={(t == null ? undefined : t.nvmeDevices) ?? 4}
-                                          onChange={(S) =>
-                                            K({
-                                              nvmeDevices: parseInt(S.target.value),
+                                          value={(devices == null ? undefined : devices.nvmeDevices) ?? 4}
+                                          onChange={(event) =>
+                                            updateDevices({
+                                              nvmeDevices: parseInt(event.target.value),
                                             })
                                           }
                                           className="bp-input w-full"
                                         >
-                                          <J
-                                            value={(t == null ? undefined : t.nvmeDevices) ?? 4}
-                                            presets={gt}
-                                            format={(S) => `${S} Devices`}
+                                          <CustomValueNote
+                                            value={(devices == null ? undefined : devices.nvmeDevices) ?? 4}
+                                            presets={WLD_NVME_DEVICE_COUNT_OPTIONS}
+                                            format={(count) => `${count} Devices`}
                                           />
-                                          {gt.map((S) => (
-                                            <option value={S} key={S}>
-                                              {S} Devices
+                                          {WLD_NVME_DEVICE_COUNT_OPTIONS.map((count) => (
+                                            <option value={count} key={count}>
+                                              {count} Devices
                                             </option>
                                           ))}
                                         </select>
@@ -4293,50 +4552,50 @@ function _Component11({
                                           NVMe Device Size (GB)
                                         </label>
                                         <select
-                                          value={(t == null ? undefined : t.nvmeDeviceSizeGB) ?? 1600}
-                                          onChange={(S) =>
-                                            K({
-                                              nvmeDeviceSizeGB: parseInt(S.target.value),
+                                          value={(devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600}
+                                          onChange={(event) =>
+                                            updateDevices({
+                                              nvmeDeviceSizeGB: parseInt(event.target.value),
                                             })
                                           }
                                           className="bp-input w-full"
                                         >
-                                          <J
-                                            value={(t == null ? undefined : t.nvmeDeviceSizeGB) ?? 1600}
-                                            presets={ft}
-                                            format={Pe}
+                                          <CustomValueNote
+                                            value={(devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600}
+                                            presets={WLD_NVME_DEVICE_SIZE_OPTIONS}
+                                            format={wldFormatDiskSize}
                                           />
-                                          {ft.map((S) => (
-                                            <option value={S} key={S}>
-                                              {Pe(S)}
+                                          {WLD_NVME_DEVICE_SIZE_OPTIONS.map((sizeGB) => (
+                                            <option value={sizeGB} key={sizeGB}>
+                                              {wldFormatDiskSize(sizeGB)}
                                             </option>
                                           ))}
                                         </select>
                                       </div>
-                                    </e.Fragment>
+                                    </jsxRuntime.Fragment>
                                   ) : (
-                                    <e.Fragment>
+                                    <jsxRuntime.Fragment>
                                       <div>
                                         <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">
                                           Disk Groups per Host
                                         </label>
                                         <select
-                                          value={(t == null ? undefined : t.diskGroups) ?? 1}
-                                          onChange={(S) =>
-                                            K({
-                                              diskGroups: parseInt(S.target.value),
+                                          value={(devices == null ? undefined : devices.diskGroups) ?? 1}
+                                          onChange={(event) =>
+                                            updateDevices({
+                                              diskGroups: parseInt(event.target.value),
                                             })
                                           }
                                           className="bp-input w-full"
                                         >
-                                          <J
-                                            value={(t == null ? undefined : t.diskGroups) ?? 1}
-                                            presets={jt}
-                                            format={(S) => `${S} Group${S > 1 ? "s" : ""}`}
+                                          <CustomValueNote
+                                            value={(devices == null ? undefined : devices.diskGroups) ?? 1}
+                                            presets={WLD_DISK_GROUP_OPTIONS}
+                                            format={(groups) => `${groups} Group${groups > 1 ? "s" : ""}`}
                                           />
-                                          {jt.map((S) => (
-                                            <option value={S} key={S}>
-                                              {S} Group{S > 1 ? "s" : ""}
+                                          {WLD_DISK_GROUP_OPTIONS.map((groups) => (
+                                            <option value={groups} key={groups}>
+                                              {groups} Group{groups > 1 ? "s" : ""}
                                             </option>
                                           ))}
                                         </select>
@@ -4346,22 +4605,22 @@ function _Component11({
                                           Capacity Disks per Group
                                         </label>
                                         <select
-                                          value={(t == null ? undefined : t.capacityDisksPerGroup) ?? 6}
-                                          onChange={(S) =>
-                                            K({
-                                              capacityDisksPerGroup: parseInt(S.target.value),
+                                          value={(devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6}
+                                          onChange={(event) =>
+                                            updateDevices({
+                                              capacityDisksPerGroup: parseInt(event.target.value),
                                             })
                                           }
                                           className="bp-input w-full"
                                         >
-                                          <J
-                                            value={(t == null ? undefined : t.capacityDisksPerGroup) ?? 6}
-                                            presets={Nt}
-                                            format={(S) => `${S} Disk${S > 1 ? "s" : ""}`}
+                                          <CustomValueNote
+                                            value={(devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6}
+                                            presets={WLD_CAPACITY_DISKS_PER_GROUP_OPTIONS}
+                                            format={(disks) => `${disks} Disk${disks > 1 ? "s" : ""}`}
                                           />
-                                          {Nt.map((S) => (
-                                            <option value={S} key={S}>
-                                              {S} Disk{S > 1 ? "s" : ""}
+                                          {WLD_CAPACITY_DISKS_PER_GROUP_OPTIONS.map((disks) => (
+                                            <option value={disks} key={disks}>
+                                              {disks} Disk{disks > 1 ? "s" : ""}
                                             </option>
                                           ))}
                                         </select>
@@ -4371,53 +4630,53 @@ function _Component11({
                                           Capacity Disk Size (GB)
                                         </label>
                                         <select
-                                          value={(t == null ? undefined : t.capacityDiskSizeGB) ?? 1600}
-                                          onChange={(S) =>
-                                            K({
-                                              capacityDiskSizeGB: parseInt(S.target.value),
+                                          value={(devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600}
+                                          onChange={(event) =>
+                                            updateDevices({
+                                              capacityDiskSizeGB: parseInt(event.target.value),
                                             })
                                           }
                                           className="bp-input w-full"
                                         >
-                                          <J
-                                            value={(t == null ? undefined : t.capacityDiskSizeGB) ?? 1600}
-                                            presets={yt}
-                                            format={Pe}
+                                          <CustomValueNote
+                                            value={(devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600}
+                                            presets={WLD_CAPACITY_DISK_SIZE_OPTIONS}
+                                            format={wldFormatDiskSize}
                                           />
-                                          {yt.map((S) => (
-                                            <option value={S} key={S}>
-                                              {Pe(S)}
+                                          {WLD_CAPACITY_DISK_SIZE_OPTIONS.map((sizeGB) => (
+                                            <option value={sizeGB} key={sizeGB}>
+                                              {wldFormatDiskSize(sizeGB)}
                                             </option>
                                           ))}
                                         </select>
                                       </div>
-                                    </e.Fragment>
+                                    </jsxRuntime.Fragment>
                                   )}
                                   <div className="col-span-full text-xs text-blueprint-text-secondary bg-blueprint-bg/40 rounded px-2 py-1">
                                     Raw capacity:{" "}
                                     <span className="text-blueprint-amber font-mono">
-                                      {v
-                                        ? `${((((t == null ? undefined : t.nvmeDevices) ?? 4) * ((t == null ? undefined : t.nvmeDeviceSizeGB) ?? 1600) * i.hostCount) / 1024).toFixed(1)} TB`
-                                        : `${((((t == null ? undefined : t.diskGroups) ?? 1) * ((t == null ? undefined : t.capacityDisksPerGroup) ?? 6) * ((t == null ? undefined : t.capacityDiskSizeGB) ?? 1600) * i.hostCount) / 1024).toFixed(1)} TB`}
+                                      {isEsa
+                                        ? `${((((devices == null ? undefined : devices.nvmeDevices) ?? 4) * ((devices == null ? undefined : devices.nvmeDeviceSizeGB) ?? 1600) * cluster.hostCount) / 1024).toFixed(1)} TB`
+                                        : `${((((devices == null ? undefined : devices.diskGroups) ?? 1) * ((devices == null ? undefined : devices.capacityDisksPerGroup) ?? 6) * ((devices == null ? undefined : devices.capacityDiskSizeGB) ?? 1600) * cluster.hostCount) / 1024).toFixed(1)} TB`}
                                     </span>
                                   </div>
-                                </e.Fragment>
+                                </jsxRuntime.Fragment>
                               );
                             })()}
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              id={`wd-ha-${i.id}`}
-                              checked={i.haEnabled}
-                              onChange={(t) =>
-                                _(i.id, {
-                                  haEnabled: t.target.checked,
+                              id={`wd-ha-${cluster.id}`}
+                              checked={cluster.haEnabled}
+                              onChange={(event) =>
+                                onUpdateCluster(cluster.id, {
+                                  haEnabled: event.target.checked,
                                 })
                               }
                               className="w-4 h-4 rounded-sm border-blueprint-border bg-blueprint-bg text-blueprint-amber focus:ring-blueprint-amber"
                             />
                             <label
-                              htmlFor={`wd-ha-${i.id}`}
+                              htmlFor={`wd-ha-${cluster.id}`}
                               className="text-sm font-medium text-blueprint-text-secondary"
                             >
                               HA Enabled
@@ -4426,99 +4685,114 @@ function _Component11({
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              id={`wd-drs-${i.id}`}
-                              checked={i.drsEnabled}
-                              onChange={(t) =>
-                                _(i.id, {
-                                  drsEnabled: t.target.checked,
+                              id={`wd-drs-${cluster.id}`}
+                              checked={cluster.drsEnabled}
+                              onChange={(event) =>
+                                onUpdateCluster(cluster.id, {
+                                  drsEnabled: event.target.checked,
                                 })
                               }
                               className="w-4 h-4 rounded-sm border-blueprint-border bg-blueprint-bg text-blueprint-amber focus:ring-blueprint-amber"
                             />
                             <label
-                              htmlFor={`wd-drs-${i.id}`}
+                              htmlFor={`wd-drs-${cluster.id}`}
                               className="text-sm font-medium text-blueprint-text-secondary"
                             >
                               DRS Enabled
                             </label>
                           </div>
-                          <Ft
-                            clusterId={i.id}
-                            origin={i.origin}
-                            onChange={(t) =>
-                              _(i.id, {
-                                origin: t,
+                          <ClusterOriginSelect
+                            clusterId={cluster.id}
+                            origin={cluster.origin}
+                            onChange={(origin) =>
+                              onUpdateCluster(cluster.id, {
+                                origin,
                               })
                             }
                           />
                         </div>
-                        {ce && ce.length > 0 && l && (
+                        {availabilityZones && availabilityZones.length > 0 && onAutoAssignHosts && (
                           <div className="flex justify-end mb-2">
                             <button
-                              onClick={() => l(i.id)}
+                              onClick={() => onAutoAssignHosts(cluster.id)}
                               className="px-3 py-1.5 text-xs font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-sm hover:bg-amber-500/30 transition-colors flex items-center gap-1.5"
                             >
-                              <Oe size={14} />
+                              <WandSparkles size={14} />
                               Auto-Assign AZ & Rack
                             </button>
                           </div>
                         )}
-                        <Dt
-                          cluster={i}
-                          onUpdateHosts={(t, w) => ie(t, w)}
+                        <ClusterHostTable
+                          cluster={cluster}
+                          onUpdateHosts={(clusterId, hosts) => onUpdateClusterHosts(clusterId, hosts)}
                           managementSubnet={hostManagementSubnet}
-                          dnsDomain={d}
-                          vmotionSubnet={q}
-                          vtepSubnet={ne}
-                          vsanSubnet={pe}
-                          managementGateway={ae}
-                          vmotionGateway={te}
-                          vtepGateway={xe}
-                          vsanGateway={ue}
+                          dnsDomain={dnsDomain}
+                          vmotionSubnet={vmotionSubnet}
+                          vtepSubnet={vtepSubnet}
+                          vsanSubnet={vsanSubnet}
+                          managementGateway={managementGateway}
+                          vmotionGateway={vmotionGateway}
+                          vtepGateway={vtepGateway}
+                          vsanGateway={vsanGateway}
                           nfsSubnet={nfsSubnet}
                           nfsGateway={nfsGateway}
-                          storageType={le(i, c.storageType).type}
+                          storageType={clusterStorageType(cluster, domain.storageType).type}
                           networkPageLabel="WLD Network"
-                          onUpdateSegmentGateway={y}
+                          onUpdateSegmentGateway={onUpdateSegmentGateway}
                           startingHostIndex={
-                            D + c.clusters.slice(0, c.clusters.indexOf(i)).reduce((t, w) => t + w.hostCount, 0)
+                            startingHostIndex +
+                            domain.clusters
+                              .slice(0, domain.clusters.indexOf(cluster))
+                              .reduce((sum, previousCluster) => sum + previousCluster.hostCount, 0)
                           }
                           storageColumnLabel={(() => {
-                            const t = le(i, c.storageType).type;
-                            if (t === "nfs") {
+                            const storageTypeName = clusterStorageType(cluster, domain.storageType).type;
+                            if (storageTypeName === "nfs") {
                               return "NFS IP";
-                            } else if (t === "fc-vmfs") {
+                            } else if (storageTypeName === "fc-vmfs") {
                               return "Storage IP";
                             } else {
                               return "vSAN IP";
                             }
                           })()}
-                          stretchedClusterEnabled={((n = i.stretchedCluster) == null ? undefined : n.enabled) || false}
-                          preferredSiteName={je}
-                          secondarySiteName={he}
-                          onHostSiteChange={(t, w) => (oe == null ? undefined : oe(t, w, i.id))}
-                          availabilityZones={ce}
-                          onHostPlacementChange={(t, w) => (o == null ? undefined : o(t, w, i.id))}
+                          stretchedClusterEnabled={
+                            ((stretchedForHostTable = cluster.stretchedCluster) == null
+                              ? undefined
+                              : stretchedForHostTable.enabled) || false
+                          }
+                          preferredSiteName={preferredSiteName}
+                          secondarySiteName={secondarySiteName}
+                          onHostSiteChange={(hostId, site) =>
+                            onHostSiteChange == null ? undefined : onHostSiteChange(hostId, site, cluster.id)
+                          }
+                          availabilityZones={availabilityZones}
+                          onHostPlacementChange={(hostId, placement) =>
+                            onHostPlacementChange == null
+                              ? undefined
+                              : onHostPlacementChange(hostId, placement, cluster.id)
+                          }
                         />
-                        {x && j && a && (
-                          <Pt
-                            clusterId={i.id}
-                            clusterName={i.name}
-                            additionalStorage={i.additionalStorage || []}
-                            onAdd={() => x(i.id)}
-                            onUpdate={(t, w) => j(i.id, t, w)}
-                            onRemove={(t) => a(i.id, t)}
+                        {onAddClusterStorage && onUpdateClusterStorage && onRemoveClusterStorage && (
+                          <AdditionalStorageList
+                            clusterId={cluster.id}
+                            clusterName={cluster.name}
+                            additionalStorage={cluster.additionalStorage || []}
+                            onAdd={() => onAddClusterStorage(cluster.id)}
+                            onUpdate={(storageIndex, updates) =>
+                              onUpdateClusterStorage(cluster.id, storageIndex, updates)
+                            }
+                            onRemove={(storageIndex) => onRemoveClusterStorage(cluster.id, storageIndex)}
                             accentColor="blueprint-amber"
-                            primaryStorageType={le(i, c.storageType).type}
+                            primaryStorageType={clusterStorageType(cluster, domain.storageType).type}
                           />
                         )}
-                        {N && (
-                          <_Component5
-                            cluster={i}
-                            domainClusterCount={c.clusters.length}
-                            availabilityZones={ce}
-                            onUpdate={(t) => N(i.id, t)}
-                            onAddCluster={$}
+                        {onUpdateSupervisor && (
+                          <SupervisorSettings
+                            cluster={cluster}
+                            domainClusterCount={domain.clusters.length}
+                            availabilityZones={availabilityZones}
+                            onUpdate={(supervisorUpdates) => onUpdateSupervisor(cluster.id, supervisorUpdates)}
+                            onAddCluster={onAddCluster}
                           />
                         )}
                       </div>
@@ -4528,86 +4802,89 @@ function _Component11({
               })}
             </div>
           )}
-          {p === "appliance-ips" && (
+          {activeTab === "appliance-ips" && (
             <div className="mb-4">
-              <_Component0
-                applianceIPs={c.applianceIPs}
-                onUpdate={ge}
-                networkGateway={G}
+              <WorkloadApplianceIps
+                applianceIPs={domain.applianceIPs}
+                onUpdate={onUpdateApplianceIPs}
+                networkGateway={networkGateway}
                 networkSubnetMask="255.255.255.0"
-                domainName={c.name.replace(/\s+/g, "-").toLowerCase()}
-                dnsDomain={ee}
-                vmRequirements={c.vmRequirements}
-                onUpdateVMRequirements={(i) =>
-                  se({
+                domainName={domain.name.replace(/\s+/g, "-").toLowerCase()}
+                dnsDomain={dnsSuffix}
+                vmRequirements={domain.vmRequirements}
+                onUpdateVMRequirements={(vmRequirementUpdates) =>
+                  onUpdateDomain({
                     vmRequirements: {
-                      ...c.vmRequirements,
-                      ...i,
+                      ...domain.vmRequirements,
+                      ...vmRequirementUpdates,
                     },
                   })
                 }
-                aviSeConfig={c.aviSeConfig}
-                onUpdateAviSeConfig={(i) =>
-                  se({
-                    aviSeConfig: i,
+                aviSeConfig={domain.aviSeConfig}
+                onUpdateAviSeConfig={(aviSeConfig) =>
+                  onUpdateDomain({
+                    aviSeConfig,
                   })
                 }
-                managementSubnet={h}
-                applianceSubnet={g}
-                managementApplianceIPs={b}
-                occupiedIPs={A}
+                managementSubnet={managementSubnet}
+                applianceSubnet={applianceSubnet}
+                managementApplianceIPs={managementApplianceIPs}
+                occupiedIPs={occupiedIPs}
               />
             </div>
           )}
-        </e.Fragment>
+        </jsxRuntime.Fragment>
       )}
       <div className="mt-4 pt-4 border-t border-blueprint-border">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-sm font-semibold text-blueprint-text-secondary">Storage Summary</h4>
-          {C && (
+          {onSetStorageModel && (
             <div className="flex rounded-lg border border-blueprint-border overflow-hidden">
-              {["hci", "disaggregated", "mixed"].map((i) => (
+              {["hci", "disaggregated", "mixed"].map((storageModel) => (
                 <button
-                  onClick={() => C(i)}
-                  className={`px-3 py-1 text-xs font-medium transition-colors ${(c.storageModel ?? "hci") === i ? "bg-blueprint-amber/20 text-blueprint-amber" : "bg-blueprint-bg-hover text-blueprint-text-dim hover:text-blueprint-white"}`}
-                  key={i}
+                  onClick={() => onSetStorageModel(storageModel)}
+                  className={`px-3 py-1 text-xs font-medium transition-colors ${(domain.storageModel ?? "hci") === storageModel ? "bg-blueprint-amber/20 text-blueprint-amber" : "bg-blueprint-bg-hover text-blueprint-text-dim hover:text-blueprint-white"}`}
+                  key={storageModel}
                 >
-                  {i === "hci" ? "HCI" : i === "disaggregated" ? "Disaggregated" : "Mixed"}
+                  {storageModel === "hci" ? "HCI" : storageModel === "disaggregated" ? "Disaggregated" : "Mixed"}
                 </button>
               ))}
             </div>
           )}
         </div>
         <div className="grid grid-cols-1 gap-2 mb-3">
-          {c.clusters.map((i) => {
-            const E = le(i, c.storageType);
-            const z =
-              E.type === "vsan-esa"
+          {domain.clusters.map((cluster) => {
+            const storage = clusterStorageType(cluster, domain.storageType);
+            const typeLabel =
+              storage.type === "vsan-esa"
                 ? "vSAN ESA"
-                : E.type === "vsan-osa"
+                : storage.type === "vsan-osa"
                   ? "vSAN OSA"
-                  : E.type === "fc-vmfs"
+                  : storage.type === "fc-vmfs"
                     ? "FC-VMFS"
                     : "NFS";
-            const n = E.capacityTB ? `${E.capacityTB} TB` : "";
-            const t =
-              E.type === "nfs"
-                ? E.nfsServer
-                  ? ` — ${n ? n + ", " : ""}${E.nfsVersion || "v3"} ${E.nfsServer}${E.nfsExportPath || ""}`
-                  : ` — ${n ? n + ", " : ""}${E.nfsVersion || "v3"}${E.datastoreName ? ", " + E.datastoreName : ""}`
-                : E.type === "vsan-osa" || E.type === "vsan-esa"
-                  ? ` — ${n ? n + ", " : ""}FTT=${E.ftt}${E.datastoreName ? ", " + E.datastoreName : ""}`
-                  : E.type === "fc-vmfs"
-                    ? ` — ${n ? n + (E.fcDatastoreName ? ", " : "") : ""}${E.fcDatastoreName || ""}`
-                    : n
-                      ? ` — ${n}`
+            const capacity = storage.capacityTB ? `${storage.capacityTB} TB` : "";
+            const details =
+              storage.type === "nfs"
+                ? storage.nfsServer
+                  ? ` — ${capacity ? capacity + ", " : ""}${storage.nfsVersion || "v3"} ${storage.nfsServer}${storage.nfsExportPath || ""}`
+                  : ` — ${capacity ? capacity + ", " : ""}${storage.nfsVersion || "v3"}${storage.datastoreName ? ", " + storage.datastoreName : ""}`
+                : storage.type === "vsan-osa" || storage.type === "vsan-esa"
+                  ? ` — ${capacity ? capacity + ", " : ""}FTT=${storage.ftt}${storage.datastoreName ? ", " + storage.datastoreName : ""}`
+                  : storage.type === "fc-vmfs"
+                    ? ` — ${capacity ? capacity + (storage.fcDatastoreName ? ", " : "") : ""}${storage.fcDatastoreName || ""}`
+                    : capacity
+                      ? ` — ${capacity}`
                       : "";
             return (
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-blueprint-bg-hover rounded text-xs" key={i.id}>
-                <span className="text-blueprint-amber font-medium">{i.name}:</span>
-                <span className="text-blueprint-white">{z}</span>
-                <span className="text-blueprint-text-dim">{t}</span>
-                {Xe(i) && (
+              <div
+                className="flex items-center gap-2 px-3 py-1.5 bg-blueprint-bg-hover rounded text-xs"
+                key={cluster.id}
+              >
+                <span className="text-blueprint-amber font-medium">{cluster.name}:</span>
+                <span className="text-blueprint-white">{typeLabel}</span>
+                <span className="text-blueprint-text-dim">{details}</span>
+                {hasOwnStorageType(cluster) && (
                   <span className="px-1.5 py-0.5 bg-blueprint-amber/10 text-blueprint-amber rounded text-[10px]">
                     override
                   </span>
@@ -4619,364 +4896,456 @@ function _Component11({
         <p className="text-xs text-blueprint-text-dim italic mb-3">
           Storage is configured per cluster. Expand each cluster above to change storage type and details.
         </p>
-        {(c.storageModel ?? "hci") === "disaggregated" && (
+        {(domain.storageModel ?? "hci") === "disaggregated" && (
           <div className="mb-3 px-3 py-2 bg-purple-400/10 border border-purple-400/20 rounded-sm text-xs text-purple-300">
             Compute clusters consume storage via HCI Mesh from the storage clusters below. No local vSAN on compute
             hosts.
           </div>
         )}
-        {(c.storageModel ?? "hci") !== "hci" && B && O && Y && (
-          <Mt
-            storageClusters={c.storageClusters ?? []}
-            onAdd={B}
-            onUpdate={O}
-            onRemove={Y}
-            availabilityZones={ce}
-            faultDomains={r}
-            startingHostIndex={D + c.clusters.reduce((i, E) => i + E.hostCount, 0)}
-          />
-        )}
+        {(domain.storageModel ?? "hci") !== "hci" &&
+          onAddStorageCluster &&
+          onUpdateStorageCluster &&
+          onRemoveStorageCluster && (
+            <StorageClusterList
+              storageClusters={domain.storageClusters ?? []}
+              onAdd={onAddStorageCluster}
+              onUpdate={onUpdateStorageCluster}
+              onRemove={onRemoveStorageCluster}
+              availabilityZones={availabilityZones}
+              faultDomains={faultDomains}
+              startingHostIndex={
+                startingHostIndex + domain.clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0)
+              }
+            />
+          )}
       </div>
     </div>
   );
 }
-const Ge = 12;
+const HOSTS_PER_RACK = 12;
 // A workload domain's own network segment (WLD Network page), or {} when it has none.
 const wldNet = (wld, key) => (wld && wld.networkConfig && wld.networkConfig[key]) || {};
-function Ss() {
-  var k;
-  var R;
-  var W;
-  var ee;
-  var V;
-  var i;
-  var E;
-  var z;
-  const s = Ht();
-  const f = Vt();
-  const m = Kt();
-  const p = Lt(s.networkConfig);
-  const G = T((n) => n.updateActiveInstanceManagementHostCount);
-  const h = T((n) => n.updateActiveInstanceManagementHostSpec);
-  const g = T((n) => n.updateActiveInstanceManagementStorage);
-  const b = T((n) => n.addActiveInstanceManagementCluster);
-  const A = T((n) => n.updateActiveInstanceManagementCluster);
-  const d = T((n) => n.removeActiveInstanceManagementCluster);
-  const q = T((n) => n.updateActiveInstanceManagementClusterHosts);
-  const ne = T((n) => n.addActiveInstanceWorkloadDomain);
-  const pe = T((n) => n.updateActiveInstanceWorkloadDomain);
-  const ae = T((n) => n.removeActiveInstanceWorkloadDomain);
-  const te = T((n) => n.addActiveInstanceWorkloadDomainCluster);
-  const xe = T((n) => n.updateActiveInstanceWorkloadDomainCluster);
-  const ue = T((n) => n.removeActiveInstanceWorkloadDomainCluster);
-  const y = T((n) => n.updateActiveInstanceWorkloadDomainClusterHosts);
-  const D = T((n) => n.updateActiveInstanceWorkloadDomainApplianceIPs);
-  const X = T((n) => n.addActiveInstanceManagementClusterStorage);
-  const U = T((n) => n.updateActiveInstanceManagementClusterStorage);
-  const me = T((n) => n.removeActiveInstanceManagementClusterStorage);
-  const se = T((n) => n.addActiveInstanceWorkloadClusterStorage);
-  const F = T((n) => n.updateActiveInstanceWorkloadClusterStorage);
-  const $ = T((n) => n.removeActiveInstanceWorkloadClusterStorage);
-  const _ = T((n) => n.setManagementStorageModel);
-  const Z = T((n) => n.addManagementStorageCluster);
-  const ie = T((n) => n.updateManagementStorageCluster);
-  const ge = T((n) => n.removeManagementStorageCluster);
-  const fe = T((n) => n.setWorkloadDomainStorageModel);
-  const ye = T((n) => n.addWorkloadDomainStorageCluster);
-  const Se = T((n) => n.updateWorkloadDomainStorageCluster);
-  const be = T((n) => n.removeWorkloadDomainStorageCluster);
-  const je = T((n) => n.setSupervisorCluster);
-  const he = T((n) => n.updateActiveInstanceNetworkSegment);
-  const updateWldSegment = T((n) => n.updateWldNetworkSegment);
-  const oe = I.useCallback(
-    (n, t) => {
-      he(n, {
-        gateway: t,
+function DomainEditor() {
+  var stretchedForEnabled;
+  var stretchedForConfigured;
+  var stretchedForPreferred;
+  var preferredSite;
+  var stretchedForSecondary;
+  var secondarySite;
+  var azConfig;
+  var faultDomainConfig;
+  const instance = useActiveInstance();
+  const fleetEnabled = useFleetEnabled();
+  const enterpriseConfig = useEnterpriseConfig();
+  const dnsDomain = dnsDomainOf(instance.networkConfig);
+  const updateManagementHostCount = useDesignStore((state) => state.updateActiveInstanceManagementHostCount);
+  const updateManagementHostSpec = useDesignStore((state) => state.updateActiveInstanceManagementHostSpec);
+  const updateManagementStorage = useDesignStore((state) => state.updateActiveInstanceManagementStorage);
+  const addManagementCluster = useDesignStore((state) => state.addActiveInstanceManagementCluster);
+  const updateManagementCluster = useDesignStore((state) => state.updateActiveInstanceManagementCluster);
+  const removeManagementCluster = useDesignStore((state) => state.removeActiveInstanceManagementCluster);
+  const updateManagementClusterHosts = useDesignStore((state) => state.updateActiveInstanceManagementClusterHosts);
+  const addWorkloadDomain = useDesignStore((state) => state.addActiveInstanceWorkloadDomain);
+  const updateWorkloadDomain = useDesignStore((state) => state.updateActiveInstanceWorkloadDomain);
+  const removeWorkloadDomain = useDesignStore((state) => state.removeActiveInstanceWorkloadDomain);
+  const addWorkloadDomainCluster = useDesignStore((state) => state.addActiveInstanceWorkloadDomainCluster);
+  const updateWorkloadDomainCluster = useDesignStore((state) => state.updateActiveInstanceWorkloadDomainCluster);
+  const removeWorkloadDomainCluster = useDesignStore((state) => state.removeActiveInstanceWorkloadDomainCluster);
+  const updateWorkloadDomainClusterHosts = useDesignStore(
+    (state) => state.updateActiveInstanceWorkloadDomainClusterHosts,
+  );
+  const updateWorkloadDomainApplianceIps = useDesignStore(
+    (state) => state.updateActiveInstanceWorkloadDomainApplianceIPs,
+  );
+  const addManagementClusterStorage = useDesignStore((state) => state.addActiveInstanceManagementClusterStorage);
+  const updateManagementClusterStorage = useDesignStore((state) => state.updateActiveInstanceManagementClusterStorage);
+  const removeManagementClusterStorage = useDesignStore((state) => state.removeActiveInstanceManagementClusterStorage);
+  const addWorkloadClusterStorage = useDesignStore((state) => state.addActiveInstanceWorkloadClusterStorage);
+  const updateWorkloadClusterStorage = useDesignStore((state) => state.updateActiveInstanceWorkloadClusterStorage);
+  const removeWorkloadClusterStorage = useDesignStore((state) => state.removeActiveInstanceWorkloadClusterStorage);
+  const setManagementStorageModel = useDesignStore((state) => state.setManagementStorageModel);
+  const addManagementStorageCluster = useDesignStore((state) => state.addManagementStorageCluster);
+  const updateManagementStorageCluster = useDesignStore((state) => state.updateManagementStorageCluster);
+  const removeManagementStorageCluster = useDesignStore((state) => state.removeManagementStorageCluster);
+  const setWorkloadDomainStorageModel = useDesignStore((state) => state.setWorkloadDomainStorageModel);
+  const addWorkloadDomainStorageCluster = useDesignStore((state) => state.addWorkloadDomainStorageCluster);
+  const updateWorkloadDomainStorageCluster = useDesignStore((state) => state.updateWorkloadDomainStorageCluster);
+  const removeWorkloadDomainStorageCluster = useDesignStore((state) => state.removeWorkloadDomainStorageCluster);
+  const setSupervisorCluster = useDesignStore((state) => state.setSupervisorCluster);
+  const updateNetworkSegment = useDesignStore((state) => state.updateActiveInstanceNetworkSegment);
+  const updateWldSegment = useDesignStore((state) => state.updateWldNetworkSegment);
+  const updateSegmentGateway = React.useCallback(
+    (segment, gateway) => {
+      updateNetworkSegment(segment, {
+        gateway,
       });
     },
-    [he],
+    [updateNetworkSegment],
   );
-  const ce = I.useMemo(() => {
-    const n = new Set();
-    for (const t of s.managementDomain.clusters || []) {
-      for (const w of t.hosts || []) {
-        if (w.ipAddress) {
-          n.add(w.ipAddress);
+  const occupiedIps = React.useMemo(() => {
+    const ips = new Set();
+    for (const cluster of instance.managementDomain.clusters || []) {
+      for (const host of cluster.hosts || []) {
+        if (host.ipAddress) {
+          ips.add(host.ipAddress);
         }
       }
     }
-    for (const t of s.workloadDomains || []) {
-      for (const w of t.clusters || []) {
-        for (const v of w.hosts || []) {
-          if (v.ipAddress) {
-            n.add(v.ipAddress);
+    for (const domain of instance.workloadDomains || []) {
+      for (const cluster of domain.clusters || []) {
+        for (const host of cluster.hosts || []) {
+          if (host.ipAddress) {
+            ips.add(host.ipAddress);
           }
         }
       }
     }
-    return n;
-  }, [s.managementDomain.clusters, s.workloadDomains]);
-  const o = T((n) => n.assignHostToSite);
-  const l = T((n) => n.setHostPlacement);
-  const x = T((n) => n.autoDistributeHostsToRacks);
-  const j = T((n) => n.toggleClusterStretched);
-  const a = T((n) => n.toggleWorkloadDomainStretched);
-  const C = I.useMemo(() => {
-    const n = s.managementDomain.clusters.reduce((H, re) => H + re.hostCount, 0);
-    const t = s.workloadDomains.reduce((H, re) => H + re.clusters.reduce((Q, de) => Q + de.hostCount, 0), 0);
-    const w = s.workloadDomains.reduce(
-      (H, re) => H + (re.storageClusters ?? []).reduce((Q, de) => Q + de.hostCount, 0),
+    return ips;
+  }, [instance.managementDomain.clusters, instance.workloadDomains]);
+  const assignHostToSite = useDesignStore((state) => state.assignHostToSite);
+  const setHostPlacement = useDesignStore((state) => state.setHostPlacement);
+  const autoDistributeHostsToRacks = useDesignStore((state) => state.autoDistributeHostsToRacks);
+  const toggleClusterStretched = useDesignStore((state) => state.toggleClusterStretched);
+  const toggleWorkloadDomainStretched = useDesignStore((state) => state.toggleWorkloadDomainStretched);
+  const rackOverflow = React.useMemo(() => {
+    const managementHosts = instance.managementDomain.clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0);
+    const workloadHosts = instance.workloadDomains.reduce(
+      (total, domain) => total + domain.clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0),
       0,
     );
-    const v = n + t + w;
-    const K = m == null ? undefined : m.availabilityZones;
-    let S = 0;
-    if (K != null && K.enabled && K.zones) {
-      for (const H of K.zones) {
-        if (H.racks && H.racks.length > 0) {
-          S += H.racks.length;
-        } else if (H.rackCount > 0) {
-          S += H.rackCount;
+    const storageClusterHosts = instance.workloadDomains.reduce(
+      (total, domain) => total + (domain.storageClusters ?? []).reduce((sum, cluster) => sum + cluster.hostCount, 0),
+      0,
+    );
+    const totalHosts = managementHosts + workloadHosts + storageClusterHosts;
+    const azConfig = enterpriseConfig == null ? undefined : enterpriseConfig.availabilityZones;
+    let rackCount = 0;
+    if (azConfig != null && azConfig.enabled && azConfig.zones) {
+      for (const zone of azConfig.zones) {
+        if (zone.racks && zone.racks.length > 0) {
+          rackCount += zone.racks.length;
+        } else if (zone.rackCount > 0) {
+          rackCount += zone.rackCount;
         }
       }
     }
-    if (S === 0) {
-      S = Math.ceil(v / Ge);
+    if (rackCount === 0) {
+      rackCount = Math.ceil(totalHosts / HOSTS_PER_RACK);
     }
-    const ve = S * Ge;
-    if (v > ve) {
+    const capacity = rackCount * HOSTS_PER_RACK;
+    if (totalHosts > capacity) {
       return {
-        totalHosts: v,
-        totalRacks: S,
-        totalCapacity: ve,
-        overflow: v - ve,
+        totalHosts,
+        totalRacks: rackCount,
+        totalCapacity: capacity,
+        overflow: totalHosts - capacity,
       };
     } else {
       return null;
     }
-  }, [s.managementDomain.clusters, s.workloadDomains, m == null ? undefined : m.availabilityZones]);
-  const [B, O] = I.useState({});
-  const [Y, r] = I.useState({});
-  const [N, c] = I.useState({});
-  const M = (n) => {
-    O((t) => ({
-      ...t,
-      [n]: !t[n],
+  }, [
+    instance.managementDomain.clusters,
+    instance.workloadDomains,
+    enterpriseConfig == null ? undefined : enterpriseConfig.availabilityZones,
+  ]);
+  const [expandedClusters, setExpandedClusters] = React.useState({});
+  const [expandedDomains, setExpandedDomains] = React.useState({});
+  const [activeTabs, setActiveTabs] = React.useState({});
+  const toggleClusterExpanded = (key) => {
+    setExpandedClusters((previous) => ({
+      ...previous,
+      [key]: !previous[key],
     }));
   };
-  const u = (n) => {
-    r((t) => ({
-      ...t,
-      [n]: !t[n],
+  const toggleDomainExpanded = (domainId) => {
+    setExpandedDomains((previous) => ({
+      ...previous,
+      [domainId]: !previous[domainId],
     }));
   };
   return (
     <div className="p-8">
       <div className="flex items-center gap-3 mb-8">
         <h1 className="text-3xl font-bold text-blueprint-white">Domains & Clusters</h1>
-        {f && (
+        {fleetEnabled && (
           <div className="flex items-center gap-2 px-3 py-1 bg-blueprint-cyan/10 border border-blueprint-cyan/30 rounded-full">
-            <_Component1 size={16} className="text-blueprint-cyan" />
+            <Cloud size={16} className="text-blueprint-cyan" />
             <span className="text-sm text-blueprint-cyan font-medium">
-              {s.instanceName}
-              {!s.isFleetInstance && " (Primary)"}
+              {instance.instanceName}
+              {!instance.isFleetInstance && " (Primary)"}
             </span>
           </div>
         )}
       </div>
-      {C && (
+      {rackOverflow && (
         <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
-          <_Component2 size={20} className="text-red-400 mt-0.5 shrink-0" />
+          <TriangleAlert size={20} className="text-red-400 mt-0.5 shrink-0" />
           <div className="text-sm">
             <p className="text-red-400 font-semibold">Rack Capacity Exceeded</p>
             <p className="text-blueprint-text-secondary mt-1">
-              You have <span className="text-red-400 font-mono font-bold">{C.totalHosts}</span> hosts but only{" "}
-              <span className="text-blueprint-white font-mono">{C.totalRacks}</span> rack{C.totalRacks !== 1 ? "s" : ""}{" "}
-              configured ({C.totalCapacity} slots at {Ge} hosts/rack). You need{" "}
-              <span className="text-red-400 font-mono font-bold">{Math.ceil(C.totalHosts / Ge)}</span> racks to
-              accommodate all hosts, or reduce the host count by {C.overflow}.
+              You have <span className="text-red-400 font-mono font-bold">{rackOverflow.totalHosts}</span> hosts but
+              only <span className="text-blueprint-white font-mono">{rackOverflow.totalRacks}</span> rack
+              {rackOverflow.totalRacks !== 1 ? "s" : ""} configured ({rackOverflow.totalCapacity} slots at{" "}
+              {HOSTS_PER_RACK} hosts/rack). You need{" "}
+              <span className="text-red-400 font-mono font-bold">
+                {Math.ceil(rackOverflow.totalHosts / HOSTS_PER_RACK)}
+              </span>{" "}
+              racks to accommodate all hosts, or reduce the host count by {rackOverflow.overflow}.
             </p>
           </div>
         </div>
       )}
-      <_Component10
-        managementDomain={s.managementDomain}
-        expandedClusters={B}
-        onToggleClusterExpanded={M}
+      <ManagementDomainClusters
+        managementDomain={instance.managementDomain}
+        expandedClusters={expandedClusters}
+        onToggleClusterExpanded={toggleClusterExpanded}
         onAddCluster={() => {
-          const n = crypto.randomUUID();
-          b({
-            id: n,
+          const clusterId = crypto.randomUUID();
+          addManagementCluster({
+            id: clusterId,
           });
-          O((t) => ({
-            ...t,
-            [n]: true,
+          setExpandedClusters((previous) => ({
+            ...previous,
+            [clusterId]: true,
           }));
         }}
-        onUpdateCluster={A}
-        onRemoveCluster={d}
-        onUpdateHostCount={G}
-        onUpdateHostSpec={h}
-        onUpdateStorage={g}
-        onUpdateClusterHosts={q}
-        managementSubnet={s.networkConfig.management.subnet}
-        dnsDomain={p}
-        vmotionSubnet={s.networkConfig.vmotion.subnet}
-        vtepSubnet={s.networkConfig.nsxOverlay.subnet}
-        vsanSubnet={s.networkConfig.vsan.subnet}
-        managementGateway={s.networkConfig.management.gateway}
-        vmotionGateway={s.networkConfig.vmotion.gateway}
-        vtepGateway={s.networkConfig.nsxOverlay.gateway}
-        vsanGateway={s.networkConfig.vsan.gateway}
-        nfsSubnet={s.networkConfig.nfs && s.networkConfig.nfs.subnet}
-        nfsGateway={s.networkConfig.nfs && s.networkConfig.nfs.gateway}
-        onUpdateSegmentGateway={oe}
-        stretchedClusterEnabled={(k = m == null ? undefined : m.stretchedCluster) == null ? undefined : k.enabled}
-        enterpriseStretchedConfigured={(R = m == null ? undefined : m.stretchedCluster) != null && !!R.enabled}
-        onToggleClusterStretched={j}
-        preferredSiteName={
-          (ee = (W = m == null ? undefined : m.stretchedCluster) == null ? undefined : W.preferredSite) == null
+        onUpdateCluster={updateManagementCluster}
+        onRemoveCluster={removeManagementCluster}
+        onUpdateHostCount={updateManagementHostCount}
+        onUpdateHostSpec={updateManagementHostSpec}
+        onUpdateStorage={updateManagementStorage}
+        onUpdateClusterHosts={updateManagementClusterHosts}
+        managementSubnet={instance.networkConfig.management.subnet}
+        dnsDomain={dnsDomain}
+        vmotionSubnet={instance.networkConfig.vmotion.subnet}
+        vtepSubnet={instance.networkConfig.nsxOverlay.subnet}
+        vsanSubnet={instance.networkConfig.vsan.subnet}
+        managementGateway={instance.networkConfig.management.gateway}
+        vmotionGateway={instance.networkConfig.vmotion.gateway}
+        vtepGateway={instance.networkConfig.nsxOverlay.gateway}
+        vsanGateway={instance.networkConfig.vsan.gateway}
+        nfsSubnet={instance.networkConfig.nfs && instance.networkConfig.nfs.subnet}
+        nfsGateway={instance.networkConfig.nfs && instance.networkConfig.nfs.gateway}
+        onUpdateSegmentGateway={updateSegmentGateway}
+        stretchedClusterEnabled={
+          (stretchedForEnabled = enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) == null
             ? undefined
-            : ee.name
+            : stretchedForEnabled.enabled
+        }
+        enterpriseStretchedConfigured={
+          (stretchedForConfigured = enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) != null &&
+          !!stretchedForConfigured.enabled
+        }
+        onToggleClusterStretched={toggleClusterStretched}
+        preferredSiteName={
+          (preferredSite =
+            (stretchedForPreferred = enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) == null
+              ? undefined
+              : stretchedForPreferred.preferredSite) == null
+            ? undefined
+            : preferredSite.name
         }
         secondarySiteName={
-          (i = (V = m == null ? undefined : m.stretchedCluster) == null ? undefined : V.secondarySite) == null
+          (secondarySite =
+            (stretchedForSecondary = enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) == null
+              ? undefined
+              : stretchedForSecondary.secondarySite) == null
             ? undefined
-            : i.name
+            : secondarySite.name
         }
-        onHostSiteChange={(n, t, w) => o(n, t, w)}
-        availabilityZones={(E = m == null ? undefined : m.availabilityZones) == null ? undefined : E.zones}
-        onHostPlacementChange={(n, t, w) => l(n, w, t)}
-        onAutoAssignHosts={(n) => x(n)}
-        onAddClusterStorage={(n) => X(n)}
-        onUpdateClusterStorage={(n, t, w) => U(n, t, w)}
-        onRemoveClusterStorage={(n, t) => me(n, t)}
-        onSetStorageModel={_}
-        onAddStorageCluster={() => Z()}
-        onUpdateStorageCluster={ie}
-        onRemoveStorageCluster={ge}
-        faultDomains={(z = m == null ? undefined : m.faultDomains) == null ? undefined : z.domains}
+        onHostSiteChange={(hostId, site, clusterId) => assignHostToSite(hostId, site, clusterId)}
+        availabilityZones={
+          (azConfig = enterpriseConfig == null ? undefined : enterpriseConfig.availabilityZones) == null
+            ? undefined
+            : azConfig.zones
+        }
+        onHostPlacementChange={(hostId, placement, clusterId) => setHostPlacement(hostId, clusterId, placement)}
+        onAutoAssignHosts={(clusterId) => autoDistributeHostsToRacks(clusterId)}
+        onAddClusterStorage={(clusterId) => addManagementClusterStorage(clusterId)}
+        onUpdateClusterStorage={(clusterId, storageIndex, updates) =>
+          updateManagementClusterStorage(clusterId, storageIndex, updates)
+        }
+        onRemoveClusterStorage={(clusterId, storageIndex) => removeManagementClusterStorage(clusterId, storageIndex)}
+        onSetStorageModel={setManagementStorageModel}
+        onAddStorageCluster={() => addManagementStorageCluster()}
+        onUpdateStorageCluster={updateManagementStorageCluster}
+        onRemoveStorageCluster={removeManagementStorageCluster}
+        faultDomains={
+          (faultDomainConfig = enterpriseConfig == null ? undefined : enterpriseConfig.faultDomains) == null
+            ? undefined
+            : faultDomainConfig.domains
+        }
       />
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold text-blueprint-white">Workload Domains</h2>
         <button
-          onClick={() => ne()}
+          onClick={() => addWorkloadDomain()}
           title={
-            vcfx.isConsolidated(s) ? "Adds a VI workload domain next to the consolidated management domain" : undefined
+            vcfx.isConsolidated(instance)
+              ? "Adds a VI workload domain next to the consolidated management domain"
+              : undefined
           }
           className="flex items-center gap-2 px-4 py-2 bg-blueprint-cyan text-blueprint-bg font-medium rounded-lg hover:bg-blueprint-cyan/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <$e size={20} />
+          <Plus size={20} />
           Add Domain
         </button>
       </div>
       {vcfx.consolidatedWldNotice({
-        jsx: e,
-        view: s,
+        jsx: jsxRuntime,
+        view: instance,
       })}
-      {s.workloadDomains.length === 0 && vcfx.isConsolidated(s) ? null : s.workloadDomains.length === 0 ? (
+      {instance.workloadDomains.length === 0 && vcfx.isConsolidated(instance) ? null : instance.workloadDomains
+          .length === 0 ? (
         <div className="bg-blueprint-bg-card rounded-xl border-2 border-dashed border-blueprint-border p-8 text-center">
           <p className="text-blueprint-text-dim mb-4">No workload domains configured</p>
-          <button onClick={() => ne()} className="text-blueprint-cyan hover:text-blueprint-white transition-colors">
+          <button
+            onClick={() => addWorkloadDomain()}
+            className="text-blueprint-cyan hover:text-blueprint-white transition-colors"
+          >
             Add workload domain
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          {s.workloadDomains.map((n, t) => {
-            var S;
-            var ve;
-            var H;
-            var re;
-            var Q;
-            var de;
-            var Ee;
-            var Ae;
-            var He;
-            const w = s.managementDomain.clusters.reduce((P, L) => P + L.hostCount, 0);
-            const v = s.workloadDomains
-              .slice(0, t)
-              .reduce((P, L) => P + L.clusters.reduce((Ce, _t) => Ce + _t.hostCount, 0), 0);
-            const K = w + v;
+          {instance.workloadDomains.map((domain, domainIndex) => {
+            var applianceNetwork;
+            var stretchedForDomain;
+            var stretchedForConfigured;
+            var stretchedForPreferred;
+            var preferredSite;
+            var stretchedForSecondary;
+            var secondarySite;
+            var azConfig;
+            var faultDomainConfig;
+            const managementHosts = instance.managementDomain.clusters.reduce(
+              (sum, cluster) => sum + cluster.hostCount,
+              0,
+            );
+            const precedingHosts = instance.workloadDomains
+              .slice(0, domainIndex)
+              .reduce(
+                (total, precedingDomain) =>
+                  total + precedingDomain.clusters.reduce((sum, cluster) => sum + cluster.hostCount, 0),
+                0,
+              );
+            const startingHostIndex = managementHosts + precedingHosts;
             return (
-              <_Component11
-                workloadDomain={n}
-                expandedClusters={B}
-                isExpanded={Y[n.id] || false}
-                activeTab={N[n.id] || "clusters"}
-                networkGateway={s.networkConfig.management.gateway}
-                managementSubnet={s.networkConfig.management.subnet}
-                applianceSubnet={(S = s.networkConfig.applianceManagement) == null ? undefined : S.subnet}
-                managementApplianceIPs={s.managementDomain.applianceIPs}
-                occupiedIPs={ce}
-                dnsDomain={p}
+              <WorkloadDomainCard
+                workloadDomain={domain}
+                expandedClusters={expandedClusters}
+                isExpanded={expandedDomains[domain.id] || false}
+                activeTab={activeTabs[domain.id] || "clusters"}
+                networkGateway={instance.networkConfig.management.gateway}
+                managementSubnet={instance.networkConfig.management.subnet}
+                applianceSubnet={
+                  (applianceNetwork = instance.networkConfig.applianceManagement) == null
+                    ? undefined
+                    : applianceNetwork.subnet
+                }
+                managementApplianceIPs={instance.managementDomain.applianceIPs}
+                occupiedIPs={occupiedIps}
+                dnsDomain={dnsDomain}
                 // Host networks come from the domain's own WLD Network page; its vCenter and NSX
                 // appliances (managementSubnet above) stay on the management domain's network.
-                hostManagementSubnet={wldNet(n, "management").subnet}
-                vmotionSubnet={wldNet(n, "vmotion").subnet}
-                vtepSubnet={wldNet(n, "nsxOverlay").subnet}
-                vsanSubnet={wldNet(n, "vsan").subnet}
-                nfsSubnet={wldNet(n, "nfs").subnet}
-                managementGateway={wldNet(n, "management").gateway}
-                vmotionGateway={wldNet(n, "vmotion").gateway}
-                vtepGateway={wldNet(n, "nsxOverlay").gateway}
-                vsanGateway={wldNet(n, "vsan").gateway}
-                nfsGateway={wldNet(n, "nfs").gateway}
-                onUpdateSegmentGateway={(seg, gw) => updateWldSegment(n.id, seg, { gateway: gw })}
-                startingHostIndex={K}
-                onToggleExpanded={() => u(n.id)}
-                onSetActiveTab={(P) =>
-                  c((L) => ({
-                    ...L,
-                    [n.id]: P,
+                hostManagementSubnet={wldNet(domain, "management").subnet}
+                vmotionSubnet={wldNet(domain, "vmotion").subnet}
+                vtepSubnet={wldNet(domain, "nsxOverlay").subnet}
+                vsanSubnet={wldNet(domain, "vsan").subnet}
+                nfsSubnet={wldNet(domain, "nfs").subnet}
+                managementGateway={wldNet(domain, "management").gateway}
+                vmotionGateway={wldNet(domain, "vmotion").gateway}
+                vtepGateway={wldNet(domain, "nsxOverlay").gateway}
+                vsanGateway={wldNet(domain, "vsan").gateway}
+                nfsGateway={wldNet(domain, "nfs").gateway}
+                onUpdateSegmentGateway={(seg, gw) => updateWldSegment(domain.id, seg, { gateway: gw })}
+                startingHostIndex={startingHostIndex}
+                onToggleExpanded={() => toggleDomainExpanded(domain.id)}
+                onSetActiveTab={(activeTab) =>
+                  setActiveTabs((previous) => ({
+                    ...previous,
+                    [domain.id]: activeTab,
                   }))
                 }
-                onToggleClusterExpanded={M}
-                onUpdateDomain={(P) => pe(n.id, P)}
-                onRemoveDomain={() => ae(n.id)}
+                onToggleClusterExpanded={toggleClusterExpanded}
+                onUpdateDomain={(domainUpdates) => updateWorkloadDomain(domain.id, domainUpdates)}
+                onRemoveDomain={() => removeWorkloadDomain(domain.id)}
                 onAddCluster={() => {
-                  const P = crypto.randomUUID();
-                  te(n.id, {
-                    id: P,
+                  const clusterId = crypto.randomUUID();
+                  addWorkloadDomainCluster(domain.id, {
+                    id: clusterId,
                   });
-                  O((L) => ({
-                    ...L,
-                    [`${n.id}-${P}`]: true,
+                  setExpandedClusters((previous) => ({
+                    ...previous,
+                    [`${domain.id}-${clusterId}`]: true,
                   }));
                 }}
-                onUpdateCluster={(P, L) => xe(n.id, P, L)}
-                onRemoveCluster={(P) => ue(n.id, P)}
-                onUpdateClusterHosts={(P, L) => y(n.id, P, L)}
-                onUpdateApplianceIPs={(P) => D(n.id, P)}
-                stretchedClusterEnabled={((ve = n.stretchedCluster) == null ? undefined : ve.enabled) || false}
-                enterpriseStretchedConfigured={(H = m == null ? undefined : m.stretchedCluster) != null && !!H.enabled}
-                onToggleStretched={(P) => a(n.id, P)}
-                onToggleClusterStretched={j}
+                onUpdateCluster={(clusterId, updates) => updateWorkloadDomainCluster(domain.id, clusterId, updates)}
+                onRemoveCluster={(clusterId) => removeWorkloadDomainCluster(domain.id, clusterId)}
+                onUpdateClusterHosts={(clusterId, hosts) =>
+                  updateWorkloadDomainClusterHosts(domain.id, clusterId, hosts)
+                }
+                onUpdateApplianceIPs={(applianceIps) => updateWorkloadDomainApplianceIps(domain.id, applianceIps)}
+                stretchedClusterEnabled={
+                  ((stretchedForDomain = domain.stretchedCluster) == null ? undefined : stretchedForDomain.enabled) ||
+                  false
+                }
+                enterpriseStretchedConfigured={
+                  (stretchedForConfigured = enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) !=
+                    null && !!stretchedForConfigured.enabled
+                }
+                onToggleStretched={(enabled) => toggleWorkloadDomainStretched(domain.id, enabled)}
+                onToggleClusterStretched={toggleClusterStretched}
                 preferredSiteName={
-                  (Q = (re = m == null ? undefined : m.stretchedCluster) == null ? undefined : re.preferredSite) == null
+                  (preferredSite =
+                    (stretchedForPreferred =
+                      enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) == null
+                      ? undefined
+                      : stretchedForPreferred.preferredSite) == null
                     ? undefined
-                    : Q.name
+                    : preferredSite.name
                 }
                 secondarySiteName={
-                  (Ee = (de = m == null ? undefined : m.stretchedCluster) == null ? undefined : de.secondarySite) ==
-                  null
+                  (secondarySite =
+                    (stretchedForSecondary =
+                      enterpriseConfig == null ? undefined : enterpriseConfig.stretchedCluster) == null
+                      ? undefined
+                      : stretchedForSecondary.secondarySite) == null
                     ? undefined
-                    : Ee.name
+                    : secondarySite.name
                 }
-                onHostSiteChange={(P, L, Ce) => o(P, L, Ce)}
-                availabilityZones={(Ae = m == null ? undefined : m.availabilityZones) == null ? undefined : Ae.zones}
-                onHostPlacementChange={(P, L, Ce) => l(P, Ce, L)}
-                onAutoAssignHosts={(P) => x(P)}
-                onAddClusterStorage={(P) => se(n.id, P)}
-                onUpdateClusterStorage={(P, L, Ce) => F(n.id, P, L, Ce)}
-                onRemoveClusterStorage={(P, L) => $(n.id, P, L)}
-                onSetStorageModel={(P) => fe(n.id, P)}
-                onAddStorageCluster={() => ye(n.id)}
-                onUpdateStorageCluster={(P, L) => Se(n.id, P, L)}
-                onRemoveStorageCluster={(P) => be(n.id, P)}
-                faultDomains={(He = m == null ? undefined : m.faultDomains) == null ? undefined : He.domains}
-                onUpdateSupervisor={(P, L) => je(n.id, P, L)}
-                key={n.id}
+                onHostSiteChange={(hostId, site, clusterId) => assignHostToSite(hostId, site, clusterId)}
+                availabilityZones={
+                  (azConfig = enterpriseConfig == null ? undefined : enterpriseConfig.availabilityZones) == null
+                    ? undefined
+                    : azConfig.zones
+                }
+                onHostPlacementChange={(hostId, placement, clusterId) => setHostPlacement(hostId, clusterId, placement)}
+                onAutoAssignHosts={(clusterId) => autoDistributeHostsToRacks(clusterId)}
+                onAddClusterStorage={(clusterId) => addWorkloadClusterStorage(domain.id, clusterId)}
+                onUpdateClusterStorage={(clusterId, storageIndex, updates) =>
+                  updateWorkloadClusterStorage(domain.id, clusterId, storageIndex, updates)
+                }
+                onRemoveClusterStorage={(clusterId, storageIndex) =>
+                  removeWorkloadClusterStorage(domain.id, clusterId, storageIndex)
+                }
+                onSetStorageModel={(storageModel) => setWorkloadDomainStorageModel(domain.id, storageModel)}
+                onAddStorageCluster={() => addWorkloadDomainStorageCluster(domain.id)}
+                onUpdateStorageCluster={(storageClusterId, updates) =>
+                  updateWorkloadDomainStorageCluster(domain.id, storageClusterId, updates)
+                }
+                onRemoveStorageCluster={(storageClusterId) =>
+                  removeWorkloadDomainStorageCluster(domain.id, storageClusterId)
+                }
+                faultDomains={
+                  (faultDomainConfig = enterpriseConfig == null ? undefined : enterpriseConfig.faultDomains) == null
+                    ? undefined
+                    : faultDomainConfig.domains
+                }
+                onUpdateSupervisor={(clusterId, supervisorUpdates) =>
+                  setSupervisorCluster(domain.id, clusterId, supervisorUpdates)
+                }
+                key={domain.id}
               />
             );
           })}
@@ -4985,4 +5354,4 @@ function Ss() {
     </div>
   );
 }
-export { Ss as default };
+export { DomainEditor as default };
