@@ -8,6 +8,8 @@
     "format": "prettier --write \"src/**/*.jsx\" src/vcfx tools tests"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.18",
+    "@babel/traverse": "^7.29.18",
     "esbuild": "^0.25.0",
     "prettier": "^3.10.2"
   }
