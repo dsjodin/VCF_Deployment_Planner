@@ -1,4 +1,5 @@
-import { j as x, k as F, P as _, H as T, T as f, W as C } from "../vendor/docx.js";
+import { j as x, k as F, P as _, H as T, T as f, W as C } from "../texts/docxLocalized.js";
+import { withDocumentLanguage } from "../texts/documentLabels.js";
 import { aF as X, b as H } from "../main.jsx";
 import { m as L, w as G, p as O, c as h, d as w, f as u, W as r, b as a } from "./wordCommon.jsx";
 import "../vendor/reactflow.js";
@@ -205,6 +206,9 @@ function p(t, n) {
   });
 }
 async function B(t, n, o) {
+  return withDocumentLanguage(o, () => buildRunbookBlob(t, n, o));
+}
+async function buildRunbookBlob(t, n, o) {
   const s = U(t);
   const c = [await $(t, n, o), L(), q(t), z(t), K(), j(), Q(t), Z(t), J(t), Y(), ee(t), te(t), ae(t)];
   if (s.stretchedVSAN) {

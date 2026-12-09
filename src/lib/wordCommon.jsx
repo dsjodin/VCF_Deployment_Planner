@@ -17,7 +17,7 @@ import {
   h as V,
   i as _,
   S as L,
-} from "../vendor/docx.js";
+} from "../texts/docxLocalized.js";
 function E(e) {
   const n = e.includes(",") ? e.split(",")[1] : e;
   const t = atob(n);

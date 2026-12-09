@@ -1,4 +1,4 @@
-import { P as m, H as v } from "../vendor/docx.js";
+import { P as m, H as v } from "../texts/docxLocalized.js";
 import { a_ as s } from "../main.jsx";
 import { c as C, e as f, W as o } from "./wordCommon.jsx";
 const r = "(not set)";

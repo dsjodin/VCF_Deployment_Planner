@@ -465,7 +465,8 @@ function Ae() {
             ))}
           </select>
           <p className="text-xs text-blueprint-text-dim mt-1">
-            Applies to the design decisions in the HLD. Decisions you edited are exported as written.
+            Applies to the Word documents: Standard HLD, Technical Summary, Executive Brief and Operations Runbook.
+            Names and values from the design, and decisions you edited, are exported as written.
           </p>
         </div>
       </div>
