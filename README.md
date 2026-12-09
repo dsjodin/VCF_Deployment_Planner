@@ -12,7 +12,7 @@ The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and J
 
 ## Source code
 
-VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`. Renaming them is planned (see `TODO.md`): until then, rename the ones you touch when you work in a file.
+VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`, except in `components/DomainEditor.jsx`, which has been renamed. The other files follow (see `TODO.md`): until then, rename the ones you touch when you work in a file.
 
 | Path | Contents |
 |---|---|
@@ -36,6 +36,8 @@ npm run format     # Prettier on src/, tools/ and tests/
 ```
 
 `tools/build.mjs` bundles `src/` with esbuild into one classic inline script and inlines the CSS and logo, so the result works from `file://`.
+
+`tools/rename.mjs` renames local bindings in one file from a map of old to new names, using Babel's scope analysis, and `tools/check-rename.mjs` checks that a file differs from `HEAD` only in binding names.
 
 When the code moved from the minified build to `src/`, the new build was compared with the previous one: identical text on 17 pages in two designs, and identical bring-up JSON, Excel, Word (HLD, LLD, Executive Brief, Runbook) and draw.io exports.
 

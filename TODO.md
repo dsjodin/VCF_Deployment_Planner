@@ -4,15 +4,14 @@ Planerat arbete och vilande punkter. Status per workbook-rad finns i `docs/workb
 
 ## Planerat
 
-- **Begripliga variabelnamn**: koden i `src/` är uppackad från en minifierad build, så lokala variabler heter fortfarande `s`, `T`, `U` och så vidare. Byt dem mot beskrivande namn fil för fil, och börja med de filer vi ändrar oftast:
-  - `DomainEditor.jsx`;
+- **Begripliga variabelnamn**: koden i `src/` är uppackad från en minifierad build, så lokala variabler heter fortfarande `s`, `T`, `U` och så vidare. Byt dem mot beskrivande namn fil för fil, och börja med de filer vi ändrar oftast. `DomainEditor.jsx` är klar. Kvar är:
   - `ManagementComponents.jsx`;
   - `StorageClusterPanel.jsx`;
   - `bringupJsonExport.jsx`;
   - store-delen av `main.jsx`;
   - `ArchitectureVisualizer.jsx` (elkjs ligger numera i `src/vendor/elk.js`). Dela gärna upp filen i flera komponenter efter namnbytet, när det går att se var gränserna ska gå.
 
-  Ett namnbyte ska inte ändra beteendet. esbuild ger inte en byte-identisk build efter ett namnbyte, så verifiera med smoke-testet, sidtext och en jämförelse av exporterna (bring-up-JSON, WLD-JSON, Excel) mot builden före bytet.
+  Ett namnbyte ska inte ändra beteendet. Byt namn med `tools/rename.mjs`, som använder Babels scope-analys och bara rör de bindningar som står i namnkartan (`--list` visar filens bindningar med deklarationsrad). Kontrollera sedan med `tools/check-rename.mjs` att filen bara skiljer sig från HEAD i bindningsnamn. Kontrollen jämför syntaxträden, så den fångar en referens som hamnat på fel bindning även när builden ser likadan ut. esbuild ger ingen byte-identisk build efter ett namnbyte, så kör också smoke-testet och jämför sidtexten mot builden före bytet. Exporterna (bring-up-JSON, WLD-JSON, Excel) behöver jämföras när filen själv bygger en export.
 
 ## Vid behov
 
