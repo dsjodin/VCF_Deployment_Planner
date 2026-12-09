@@ -9,7 +9,8 @@ Planerat arbete och vilande punkter. Status per workbook-rad finns i `docs/workb
   - `ManagementComponents.jsx`;
   - `StorageClusterPanel.jsx`;
   - `bringupJsonExport.jsx`;
-  - store-delen av `main.jsx`.
+  - store-delen av `main.jsx`;
+  - `ArchitectureVisualizer.jsx` (elkjs ligger numera i `src/vendor/elk.js`). Dela gärna upp filen i flera komponenter efter namnbytet, när det går att se var gränserna ska gå.
 
   Ett namnbyte ska inte ändra beteendet. esbuild ger inte en byte-identisk build efter ett namnbyte, så verifiera med smoke-testet, sidtext och en jämförelse av exporterna (bring-up-JSON, WLD-JSON, Excel) mot builden före bytet.
 
