@@ -1,10 +1,11 @@
 import { al as u, b as h } from "../main.jsx";
+import { buildDecision, decisionTerm } from "../texts/decisions.js";
 function f(t) {
   return [...t.managementDomain.clusters, ...t.workloadDomains.flatMap((e) => e.clusters)];
 }
-const p = "(before tiering overhead)";
-const g =
-  "the NVMe must be locally attached and dedicated Mixed-Use Enterprise media rated 3 DWPD or higher, endurance class D or above (7300 TBW or more) and performance class F or G, and the same physical NVMe drive must not be mixed between memory tiering and vSAN";
+// Shared with the Excel, LLD and HLD exports; the text lives in the decision catalog.
+const p = decisionTerm("tiering.before-overhead");
+const g = decisionTerm("tiering.nvme-devices");
 function w(t, e, r) {
   const i = r || "the organization";
   const n = t.managementDomain.clusters.reduce((a, o) => a + o.hostCount, 0);
@@ -150,18 +151,21 @@ function T(t) {
   const r = e.reduce((a, o) => a + o.hostCount, 0);
   const i = [...new Set(e.map((a) => u(a.hostSpec.memoryTiering.dramNvmeRatio)))].sort((a, o) => a - o);
   const n = i.map((a) => `1:${a}`).join(", ");
-  const c =
-    i.length === 1 && i[0] === 1
-      ? "This design adopts that documented default; published results in the VCF 9.0 Memory Tiering Performance whitepaper are reported at 1:1."
-      : `This design departs from the documented default (${n}); published results in the VCF 9.0 Memory Tiering Performance whitepaper are reported at 1:1 only, so this ratio should be proven under the customer's own workload before production use.`;
-  return {
-    category: "compute",
-    decision: `Enable NVMe memory tiering on ${r} ESX host${r === 1 ? "" : "s"} across ${e.length} cluster${e.length === 1 ? "" : "s"} at a DRAM:NVMe ratio of ${n}`,
-    rationale: `NVMe memory tiering became generally available in VMware Cloud Foundation 9.0 and extends physical DRAM with locally attached NVMe capacity. Per VMware documentation the default ratio is 1:1, doubling addressable host memory, and the NVMe tier must be at least as large as the DRAM it extends. ${c} The VCF 9.0 Memory Tiering Performance whitepaper reports up to 2x VM density, up to 40% TCO saving, and under 10% performance loss across the VMmark, Login Enterprise, DVD Store, and HammerDB benchmark set.`,
-    implications: `Sizing: per VMware guidance, candidate hosts should sit at or below 50% active memory relative to DRAM, with 10-30% typical; the whitepaper reports cold pages beginning to tier at roughly 80% DRAM consumption. Devices: per VMware documentation ${g}. Workload design: the whitepaper reports that host large pages are disabled by default on an ESX host configured for memory tiering, which should be factored into database workload design; per VMware documentation memory overcommit must not be applied while tiering is activated. VCF 9.0 restricts the VM types that can run on a tiered host — security (SEV/SGX/TDX), low-latency, Fault Tolerance and nested-virtualisation VMs — and VCF 9.1 reportedly lifts most of those restrictions so that such VMs power on. Separately from those product restrictions, VMware guidance is not to place monster VMs (larger than 32 vCPUs and 512 GB DRAM) on tiered hosts; no VMware source states that this guidance changes in VCF 9.1, so it should be treated as applying to both versions. Operations: per VMware documentation vMotion of tiered VMs takes 1.5x to 2x longer, with measured switchover downtime reported under one second. Reporting: effective memory figures in this document are DRAM plus NVMe tier ${p}; physical DRAM totals are reported separately and are never inflated by the tier.`,
-    decisionType: "Recommendation",
-    relatedRequirements: ["TR-007"],
-  };
+  return buildDecision(
+    "compute.memory-tiering",
+    {
+      hostCount: r,
+      clusterCount: e.length,
+      ratios: n,
+      ratioNote:
+        i.length === 1 && i[0] === 1
+          ? { term: "tiering.default-ratio" }
+          : { term: "tiering.custom-ratio", params: { ratios: n } },
+      nvmeDevices: { term: "tiering.nvme-devices" },
+      beforeOverhead: { term: "tiering.before-overhead" },
+    },
+    { relatedRequirements: ["TR-007"] },
+  );
 }
 const S = {
   objectivesIntro:

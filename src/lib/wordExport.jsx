@@ -99,6 +99,9 @@ import "../vendor/reactflow.js";
 import "../vendor/icons.js";
 import "../vendor/cjs-helpers.js";
 import "./getFirewallRules.jsx";
+import { g as generateDesignDecisions } from "./designDecisionGenerator.jsx";
+import { localizeDecisions } from "../texts/decisions.js";
+import { label, setDocumentLanguage } from "../texts/documentLabels.js";
 function mn(e) {
   var u;
   const t = e.networkConfig;
@@ -1251,7 +1254,7 @@ function Nn(e) {
     new s({
       children: [
         new T({
-          text: "Design Decisions",
+          text: label("decisions.heading"),
           bold: true,
           font: Q.default,
           size: W.subtitle,
@@ -1288,7 +1291,7 @@ function Nn(e) {
       new s({
         children: [
           new T({
-            text: "Justification: ",
+            text: label("decisions.justification-prefix"),
             bold: true,
             italics: true,
             font: Q.default,
@@ -1366,7 +1369,7 @@ function Tn(e) {
   };
   const o = new z({
     cantSplit: true,
-    children: ["Decision ID", "Design Decision", "Design Justification"].map(
+    children: [label("decisions.col.id"), label("decisions.col.decision"), label("decisions.col.justification")].map(
       (c, i) =>
         new oe({
           width: {
@@ -1440,7 +1443,7 @@ function Tn(e) {
     new s({
       children: [
         new T({
-          text: "Design Decisions",
+          text: label("decisions.heading"),
           bold: true,
           font: Q.default,
           size: W.normal,
@@ -1484,7 +1487,10 @@ function En(e) {
   return new s({
     children: [
       new T({
-        text: `${e.id} — ${t.prefix}: `,
+        text: label("decisions.summary-line", {
+          id: e.id,
+          prefix: label(`decisions.summary.${e.category}`, undefined, t.prefix),
+        }),
         bold: true,
         font: Q.default,
         size: W.small,
@@ -1540,7 +1546,7 @@ function kn(e) {
   const o = [
     be(),
     new s({
-      text: "Compliance Decisions",
+      text: label("compliance.heading"),
       heading: h.HEADING_2,
       spacing: {
         before: n.medium,
@@ -1548,7 +1554,7 @@ function kn(e) {
       },
     }),
     new s({
-      text: "The following design decisions address compliance and regulatory requirements:",
+      text: label("compliance.intro"),
       spacing: {
         after: n.medium,
       },
@@ -1577,7 +1583,12 @@ function kn(e) {
     );
     const m = new z({
       cantSplit: true,
-      children: ["ID", "Decision", "Justification", "Implication"].map(
+      children: [
+        label("compliance.col.id"),
+        label("compliance.col.decision"),
+        label("compliance.col.justification"),
+        label("compliance.col.implication"),
+      ].map(
         (g, w) =>
           new oe({
             width: {
@@ -2547,10 +2558,24 @@ function st(e, t) {
       : c.find((i) => i.id === t);
   return (a == null ? undefined : a.name) || t;
 }
+// Sets the document language for label() and renders the generated decisions in it.
+function prepareDocumentLanguage(design, metadata, decisions) {
+  const lang = (metadata && metadata.documentLanguage) || "en";
+  setDocumentLanguage(lang);
+  if (lang === "en") return decisions;
+  let generated = [];
+  try {
+    generated = generateDesignDecisions(design);
+  } catch {
+    // A design the generator cannot read still exports; decisions without a template stay as written.
+  }
+  return localizeDecisions(decisions, lang, generated);
+}
 async function Wn(e, t, a, o, r, c = "standard-hld", i = "all-instances", u = "callout", m) {
   var p;
   var g;
   try {
+    r = prepareDocumentLanguage(e, o, r);
     const w = tt(e, i);
     const l = w.length > 1;
     let f;
@@ -2595,9 +2620,19 @@ async function Wn(e, t, a, o, r, c = "standard-hld", i = "all-instances", u = "c
     Mt.saveAs(V, `${e.name.replace(/\s+/g, "-").toLowerCase()}-${v}${D}.docx`);
   } catch (w) {
     throw new Error(`Failed to generate Word document: ${w instanceof Error ? w.message : "Unknown error"}`);
+  } finally {
+    setDocumentLanguage("en");
   }
 }
 async function La(e, t, a, o, r, c = "standard-hld", i = "all-instances", u = "callout") {
+  r = prepareDocumentLanguage(e, o, r);
+  try {
+    return await buildWordBlob(e, t, a, o, r, c, i, u);
+  } finally {
+    setDocumentLanguage("en");
+  }
+}
+async function buildWordBlob(e, t, a, o, r, c, i, u) {
   const m = tt(e, i);
   const p = m.length > 1;
   let g;
@@ -4099,7 +4134,7 @@ function Xe(e, t, a) {
     o.push(be());
     o.push(
       new s({
-        text: "Design Decisions",
+        text: label("decisions.heading"),
         heading: h.HEADING_2,
         spacing: {
           after: n.small,
@@ -4108,7 +4143,7 @@ function Xe(e, t, a) {
     );
     o.push(
       new s({
-        text: "The following design decisions have been documented for this deployment:",
+        text: label("decisions.intro"),
         keepNext: true,
         spacing: {
           after: n.small,
@@ -6562,11 +6597,11 @@ function na(e) {
       new z({
         cantSplit: true,
         children: [
-          I("Decision ID", 12),
-          I("Design Decision", 25),
-          I("Design Justification", 25),
-          I("Design Implication", 25),
-          I("Decision Type", 13),
+          I(label("decisions.col.id"), 12),
+          I(label("decisions.col.decision"), 25),
+          I(label("decisions.col.justification"), 25),
+          I(label("decisions.col.implication"), 25),
+          I(label("decisions.col.type"), 13),
         ],
       }),
       ...t.map(
@@ -6578,7 +6613,7 @@ function na(e) {
               M(a.decision),
               M(a.rationale),
               M(a.implications || "-"),
-              M(a.decisionType || "Recommendation"),
+              M(label(`decisions.type.${a.decisionType || "Recommendation"}`, undefined, a.decisionType)),
             ],
           }),
       ),
