@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tests/smoke.mjs",
-    "format": "prettier --write \"src/**/*.jsx\" src/vcfx tools tests"
+    "test": "node tests/texts.mjs && node tests/smoke.mjs",
+    "test:texts": "node tests/texts.mjs",
+    "format": "prettier --write \"src/**/*.jsx\" src/vcfx src/texts tools tests"
   },
   "devDependencies": {
     "@babel/parser": "^7.29.18",

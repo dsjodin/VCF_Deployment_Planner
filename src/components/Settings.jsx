@@ -42,6 +42,7 @@ import {
   Q as ve,
 } from "../main.jsx";
 import { g as $, a as fe } from "../lib/designDecisionGenerator.jsx";
+import { DOCUMENT_LANGUAGES } from "../texts/render.js";
 import { c as Ne, a as we, b as Ce, e as Se, d as _, f as ke } from "../lib/licensing.jsx";
 import "../vendor/cjs-helpers.js";
 import "../lib/hldContent.jsx";
@@ -445,6 +446,28 @@ function Ae() {
             ))}
           </select>
         </div>
+        <div>
+          <label className="block text-sm font-medium text-blueprint-text-secondary mb-1">Document Language</label>
+          <select
+            value={o.documentLanguage || "en"}
+            onChange={(r) =>
+              d({
+                documentLanguage: r.target.value,
+              })
+            }
+            data-testid="document-language"
+            className="bp-input w-full"
+          >
+            {DOCUMENT_LANGUAGES.map((r) => (
+              <option value={r.value} key={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-blueprint-text-dim mt-1">
+            Applies to the design decisions in the HLD. Decisions you edited are exported as written.
+          </p>
+        </div>
       </div>
       <div className="pt-4 border-t border-blueprint-border">
         <div className="flex items-center justify-between mb-4">
@@ -560,6 +583,8 @@ function Re() {
           decision: g.decision,
           rationale: g.rationale,
           implications: g.implications,
+          templateId: g.templateId,
+          params: g.params,
         });
       });
     }
@@ -630,6 +655,8 @@ function Re() {
         decision: p.decision,
         rationale: p.rationale,
         implications: p.implications,
+        templateId: p.templateId,
+        params: p.params,
       });
     });
     u(false);

@@ -12,7 +12,7 @@ The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and J
 
 ## Source code
 
-VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`, except in `components/DomainEditor.jsx` and `components/ManagementComponents.jsx`, which have been renamed. The other files follow (see `TODO.md`): until then, rename the ones you touch when you work in a file.
+VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`, except in `components/DomainEditor.jsx`, `components/ManagementComponents.jsx` and `lib/designDecisionGenerator.jsx`, which have been renamed. The other files follow (see `TODO.md`): until then, rename the ones you touch when you work in a file.
 
 | Path | Contents |
 |---|---|
@@ -20,6 +20,7 @@ VCF Deployment Planner is a fork of VCFDesigner. The original was only available
 | `src/components/` | Pages and dialogs, one file per original lazy chunk (`DomainEditor.jsx`, `NetworkConfig.jsx`, ...) |
 | `src/lib/` | Exports and generators without their own page (`bringupJsonExport.jsx`, `excelExport.jsx`, ...) |
 | `src/vcfx/` | Features added in this fork: `runtime.js` (NFS network, consolidated mode), `vds.js` (vDS layout), `vcfServices.js` (VCF services IP planning), `vcenter.js` (management vCenter storage size), `datastore.js` (principal datastore names), `racks.js` (rack names and host placement), `wldExport.js` (workload domain export) |
+| `src/texts/` | Document texts in English and Swedish: `decisionCatalog.js` (design decisions), `documentLabels.js` (headings and table headers around them), `render.js` (placeholders) |
 | `src/components/VdsConfig.jsx` | The Distributed Switches card on the Network page |
 | `src/vendor/` | Third-party libraries (React and React Flow, elkjs, xlsx, docx, icons), still as bundles |
 | `src/styles/`, `src/assets/`, `src/index.html` | CSS, logo and the HTML template |
@@ -31,8 +32,9 @@ Large files: `main.jsx` has react-router and zustand bundled in. Replacing those
 ```sh
 npm install
 npm run build      # src/  ->  dist/VCFDeploymentPlanner.html
-npm test           # opens the built file from disk and visits every page (needs Playwright with Chromium)
+npm test           # checks the text catalogs, then opens the built file from disk and visits every page (needs Playwright with Chromium)
 npm run format     # Prettier on src/, tools/ and tests/
+npm run test:texts # only the text catalogs: English and Swedish present, same placeholders
 ```
 
 `tools/build.mjs` bundles `src/` with esbuild into one classic inline script and inlines the CSS and logo, so the result works from `file://`.
@@ -53,6 +55,7 @@ When the code moved from the minified build to `src/`, the new build was compare
 - **VCF 9.1 required components**: VCF Operations, VCF Management Services and the License Server are listed under Required Appliances. VCF Operations and its collector can't be excluded on the first instance, and Identity Broker is one FQDN and IP in the VCF Management Services card, as in 9.1.
 - **VCF Operations load balancer**: VCF Operations 9.x has no built-in VIP, so HA needs an external load balancer (Broadcom KB 442121). The Appliance IP page notes this and has an "External load balancer" choice (None planned, NSX Advanced Load Balancer, F5 BIG-IP, Other). The bring-up JSON writes `loadBalancerFqdn` only when a VIP FQDN is entered, and validation warns when a VIP FQDN has no load balancer.
 - **Racks and host placement**: rack names are entered per zone (hall) as a list, such as 102, 133, 134, 144. Zones and racks apply to every domain in the VCF instance. Hosts get their AZ and rack in the host table or with Auto-Assign, which now also works in a new design, and the Architecture view labels racks "Hall 1 · Rack 102".
+- **Design decisions in Swedish**: the design decision texts live in `src/texts/decisionCatalog.js`, English and Swedish side by side, and the generator only picks which decisions apply and with which values. *Document Language* under Settings > Client Information sets the language of the design decisions in the HLD (the decision table, the decisions in each chapter and the compliance table, with their headings). A decision edited by hand is exported as written. The rest of the HLD is still English.
 - **Consolidated architecture**: a Standard/Consolidated switch on the Domains page. In consolidated mode the management domain is shown as "Consolidated Domain (Management + Workload)", Supervisor can run on management clusters, and Sizing shows the capacity left for workloads, with adjustable management oversubscription and workload vCPU per core. VI workload domains can still be added, which is how a consolidated design normally grows. Validation then suggests Standard once the management domain no longer runs workloads.
 
 `docs/workbook-gap-analysis.md` compares the app with Broadcom's VCF 9.1 Planning and Preparation Workbook and lists what is still missing. `TODO.md` lists the planned work and the items on hold.

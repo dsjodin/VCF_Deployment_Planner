@@ -5,6 +5,7 @@
 //   src/components/     pages and dialogs (one file per original lazy chunk)
 //   src/lib/            exports, generators and helpers without their own page
 //   src/vcfx/runtime.js NFS network and consolidated mode (window-free module)
+//   src/texts/          document texts (design decisions, labels) in English and Swedish
 //   src/vendor/         third-party libraries, still as minified bundles
 //   src/styles/, src/assets/, src/index.html
 //
