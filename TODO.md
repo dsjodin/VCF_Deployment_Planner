@@ -4,8 +4,7 @@ Planerat arbete och vilande punkter. Status per workbook-rad finns i `docs/workb
 
 ## Planerat
 
-- **Begripliga variabelnamn**: koden i `src/` är uppackad från en minifierad build, så lokala variabler heter fortfarande `s`, `T`, `U` och så vidare. Byt dem mot beskrivande namn fil för fil, och börja med de filer vi ändrar oftast. `DomainEditor.jsx` är klar. Kvar är:
-  - `ManagementComponents.jsx`;
+- **Begripliga variabelnamn**: koden i `src/` är uppackad från en minifierad build, så lokala variabler heter fortfarande `s`, `T`, `U` och så vidare. Byt dem mot beskrivande namn fil för fil, och börja med de filer vi ändrar oftast. `DomainEditor.jsx` och `ManagementComponents.jsx` är klara. Kvar är:
   - `StorageClusterPanel.jsx`;
   - `bringupJsonExport.jsx`;
   - store-delen av `main.jsx`;
