@@ -21,10 +21,10 @@ VCF Deployment Planner is a fork of VCFDesigner. The original was only available
 | `src/lib/` | Exports and generators without their own page (`bringupJsonExport.jsx`, `excelExport.jsx`, ...) |
 | `src/vcfx/` | Features added in this fork: `runtime.js` (NFS network, consolidated mode), `vds.js` (vDS layout), `vcfServices.js` (VCF services IP planning), `vcenter.js` (management vCenter storage size), `datastore.js` (principal datastore names), `racks.js` (rack names and host placement), `wldExport.js` (workload domain export) |
 | `src/components/VdsConfig.jsx` | The Distributed Switches card on the Network page |
-| `src/vendor/` | Third-party libraries (React and React Flow, xlsx, docx, icons), still minified bundles |
+| `src/vendor/` | Third-party libraries (React and React Flow, elkjs, xlsx, docx, icons), still as bundles |
 | `src/styles/`, `src/assets/`, `src/index.html` | CSS, logo and the HTML template |
 
-Large files: `components/ArchitectureVisualizer.jsx` has the elkjs graph layout library bundled in, and `main.jsx` has react-router and zustand bundled in. Replacing those and `src/vendor/` with npm packages is the next step to shrink the code you have to read.
+Large files: `main.jsx` has react-router and zustand bundled in. Replacing those and `src/vendor/` with npm packages is the next step to shrink the code you have to read.
 
 ## Building and testing
 
