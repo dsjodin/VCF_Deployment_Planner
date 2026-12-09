@@ -12,7 +12,7 @@ The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and J
 
 ## Source code
 
-VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`, except in `components/DomainEditor.jsx`, which has been renamed. The other files follow (see `TODO.md`): until then, rename the ones you touch when you work in a file.
+VCF Deployment Planner is a fork of VCFDesigner. The original was only available as a minified Vite build (captured from a HAR file, kept untouched in `source/` for reference). There were no source maps, so the original names are lost: the code in `src/` was unminified with webcrack (minified `jsx()` calls turned back into JSX) and formatted with Prettier. Local variables still have short names such as `s` or `T`, except in `components/DomainEditor.jsx` and `components/ManagementComponents.jsx`, which have been renamed. The other files follow (see `TODO.md`): until then, rename the ones you touch when you work in a file.
 
 | Path | Contents |
 |---|---|
