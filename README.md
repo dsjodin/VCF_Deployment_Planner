@@ -7,7 +7,8 @@ A planning tool for VMware Cloud Foundation 9.x deployments.
 ## Features missing from the capture
 
 These features were not in the original capture, so they show "Feature unavailable in this capture". That is the same behaviour as the server version:
-Help, Disaster Recovery, Migration Planner, Workload Mobility, External Comparison, the Pricing/Refund pages, and the **Document Pack** (ZIP) export.
+Help, Disaster Recovery, Migration Planner, Workload Mobility, External Comparison, the Pricing/Refund pages, the **Document Pack** (ZIP) export and the **RVTools** import.
+The VCF Planning and Preparation Workbook import works: the capture lacked the module that reads an Excel file's sheet names, so `src/lib/rvtoolsImport.jsx` now does that itself.
 The HLD, Technical Summary (LLD), Executive Brief, Runbook, Excel, draw.io and JSON exports all work.
 
 ## Source code
